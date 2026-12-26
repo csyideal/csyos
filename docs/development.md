@@ -44,6 +44,12 @@ python3 bench/bench.py compare result-*.json
   model, the cores and the version, but not about RAM.
 - CPU is the processor time of the whole machine during a job.
 - Undo is not part of the jobs, because it needs a restart.
+- Start every run from a clean system. A second run on the same system finds the packages of the first one
+  and looks faster (104 s instead of 146 s). On csyOS: `csyos restore ready-...`, then restart. On the others:
+  go back to a Proxmox snapshot.
+- Machine errors (missing tool, no permission, browser or screen, machine limit, timeout) are counted apart from
+  errors that belong to a job, such as a failing test. `bench.py errors ~/bench-work/csyos-*` shows every counted
+  line. The count finds known messages only. Read the lines before you publish a number.
 - One run is not a result. The same agent works differently each time. Do at least three.
 - Plain Ubuntu for comparison: `PLAIN=1 RAM=8192 DISK=64 bash install.sh key.pub`
-- The run of 2026-12-26 used the same jobs in Turkish, before the translation. Do not mix it with new runs.
+- The first run of 2026-12-26 (618 s) used the same jobs in Turkish, 4 GB RAM and no Chrome. Do not mix it with new runs.

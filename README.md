@@ -89,14 +89,15 @@ Under all of this is the official Ubuntu Server 26.04 image.
 
 ## What we know so far
 
-As of 2026-12-26, this worked on one VM: the install, going back after the system was broken on purpose, snapshots
-before requests, the session limits, and 10 of 10 benchmark tasks.
-
-These tests ran before the scripts were translated to English. The logic is the same, but the names
-changed, and **the English version has not been installed on a real VM yet.** Its tests without a VM pass.
+As of 2026-12-26, this worked on one VM: the install, the self-tests, going back after the system was
+broken on purpose (11 s from the command to the start of the new boot, one try), snapshots before
+Claude Code and Codex requests, the session limits, and 10 of 10 benchmark jobs in every run.
 
 Nobody has tried yet: other machines, going back after a kernel update, and the rescue from an
-Ubuntu ISO. We have not confirmed that Codex requests make a snapshot.
+Ubuntu ISO.
+
+The VM can get a new IP address when it restarts. We saw this on our network and do not know why yet.
+Give it a fixed address in your router.
 
 It cannot run on UEFI virtual machines or ARM processors.
 
@@ -110,6 +111,8 @@ It cannot run on UEFI virtual machines or ARM processors.
 - **No network isolation.** The VM can reach the other devices on your network.
 - **Requests are stored.** The first 80 characters of each one are kept next to its snapshot.
   Only root can read them.
+- **Browsers get their own sandbox,** so we turn off an Ubuntu limit on user namespaces. That removes a
+  layer of protection for the whole machine.
 - **Docker is outside the session limits.**
 
 ## Benchmarks
@@ -118,15 +121,23 @@ Claude Code gets the same 10 jobs on each system, and a script checks the result
 
 | System | Jobs done | Total time | Runs |
 |---|---|---|---|
-| csyOS | 10 of 10 | 10 min 18 s | 1 |
-| T3OS | not measured yet | | |
-| Ubuntu Server | not measured yet | | |
+| csyOS | 10 of 10 | **2 min 54 s** | 3 |
+| Ubuntu Server | 9 of 10 | 19 min 52 s | 3 |
 
-In that run, one screenshot took 7 min 44 s because the agent had to install a browser. We added
-Chrome to the setup, and the same job took 11 s (one run, install time not counted).
+**csyOS needed 85% less time than plain Ubuntu Server for the same jobs.** Times are medians. The runs took
+146, 174 and 230 s on csyOS, and 1192, 1214 and 953 s on Ubuntu Server.
 
-That run used the same jobs in Turkish. One run is not proof. We will publish at least three for each system, with equal RAM and CPU,
-also where csyOS loses. We wrote the jobs, so read them: [`bench/bench.py`](bench/bench.py). Run them
+The difference comes from two jobs. csyOS has Chrome and Node ready; on plain Ubuntu the agent installs them
+during the job. Without those two jobs both systems took about the same time. Installing them during the
+csyOS setup is not counted.
+
+A job counts as done when most runs passed it. Cleaning up leftover processes passed in 1 of 3 runs on
+Ubuntu Server and in 3 of 3 on csyOS.
+
+Both had 8 GB RAM, 4 cores limited to the work of 2, the same model and Claude Code version, and `sudo`
+without a password. Each run started from a clean system. The internet speed also changes the times.
+
+We wrote the jobs, so read them: [`bench/bench.py`](bench/bench.py). Run them
 only in a test VM, because the agent works without asking.
 
 ## What is in here
@@ -144,6 +155,6 @@ only in a test VM, because the agent works without asking.
 
 The csyOS code is under the [MIT license](LICENSE). The installer downloads Ubuntu, Claude Code,
 Codex and Chrome from their official sources, each with its own license. None of those companies,
-nor Proxmox or T3, is behind this project.
+nor Proxmox, is behind this project.
 
 Made in Türkiye ❤️🤍

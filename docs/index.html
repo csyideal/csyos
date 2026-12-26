@@ -28,6 +28,7 @@ p{max-width:66ch;margin:0 0 16px}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}
 button{font:inherit;font-weight:700;padding:10px 18px;border:2px solid var(--act);background:var(--act);color:var(--act-ink);cursor:pointer;min-height:46px}
 button:disabled{opacity:.45;cursor:default}
+button.quiet{background:none;color:inherit}
 dl{margin:0;border-top:1px solid var(--line)}
 dl div{display:grid;grid-template-columns:250px 1fr;gap:4px 24px;padding:16px 0;border-bottom:1px solid var(--line)}
 dt{font-weight:700}dd{margin:0}
@@ -50,8 +51,8 @@ tr{border-top:1px solid var(--line)}
 .num.win{color:#6aabf1}
 .track{height:20px;background:#22282f}
 .track i{display:block;height:100%;width:100%;transform-origin:left}
-.slow{background:#7d858e}.fast{background:var(--s0);width:2.37%!important}
-.run i{animation:go linear both}.run .slow{animation-duration:4.64s}.run .fast{animation-duration:.11s}
+.slow{background:#7d858e}.fast{background:var(--s0);width:1.56%!important}
+.run i{animation:go linear both}.run .slow{animation-duration:7.7s}.run .fast{animation-duration:.12s}
 @keyframes go{from{transform:scaleX(0)}to{transform:none}}
 .stage .row{margin:36px 0 16px}
 .sys{display:grid;grid-template-columns:210px 1fr 190px;gap:8px 32px;align-items:center;padding:26px 0;border-top:1px solid var(--line)}
@@ -74,6 +75,23 @@ ul.plain{padding-left:20px;max-width:66ch}ul.plain li{margin-bottom:8px}
 footer{margin-top:72px;padding-top:20px;padding-bottom:40px;color:var(--soft);font-size:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-width:600px){.duo{grid-template-columns:1fr;gap:36px}dl div{grid-template-columns:1fr}th{width:auto;display:block;padding-bottom:0}td{display:block;padding-top:2px}.sys{grid-template-columns:1fr;gap:12px}.stage{padding:56px 0;margin-top:64px}.cells i{height:30px}h2{margin-top:56px}}
+html{scrollbar-gutter:stable}
+#said{min-height:1.6em;margin-top:4px}
+#speed-h{margin-bottom:0}.race{margin-top:72px}#board{margin-top:64px}
+#tape{min-height:0;padding:20px;font-size:15px;line-height:1.65}
+#tape span{display:block;padding-left:7ch;text-indent:-7ch}#tape.play span{visibility:hidden}#tape.play .on{visibility:visible}
+#tape b{color:var(--act)}#tape time{color:var(--soft);display:inline-block;width:7ch;text-indent:0}
+#tape+.row{margin-bottom:32px}
+#check h3{border:0;padding:0;font-size:17px}#check .big{font-size:clamp(44px,7vw,84px);margin:0 0 12px;line-height:1.1}
+.boxes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.boxes i{height:36px;display:grid;place-items:center;font-style:normal;font-weight:700;color:#12161b}
+.boxes .no{border:1px solid var(--line);color:var(--soft);font-weight:400}
+#check+details{margin-top:20px}#list th{width:auto}#list td{width:130px;white-space:nowrap}
+.falls{display:inline-block;will-change:transform}
+#crash{position:fixed;z-index:9;left:50%;top:38%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));padding:28px;background:#12161b;color:#efefef;border:2px solid #efefef;--act:#fff;--act-ink:#12161b;--bad:#ff9a90}
+#crash[hidden]{display:none}#crash pre{margin:0 0 16px;font:inherit;white-space:pre-wrap}#crash .bad{color:var(--bad)}#crash p{font-weight:700}
+#crash button{width:100%;font-size:20px;padding:16px}
+@media (max-width:600px){#list th{display:table-cell;padding-bottom:7px}#list td{display:table-cell;width:80px}#tape{font-size:13px;padding:14px}}
 </style>
 </head>
 <body>
@@ -81,67 +99,69 @@ footer{margin-top:72px;padding-top:20px;padding-bottom:40px;color:var(--soft);fo
 <main>
 <pre id="art" role="img" aria-label="The name csyOS above a small server, drawn with text characters"></pre>
 <h1>Your agent broke the machine. Undo it.</h1>
-<p>csyOS gives Claude Code and Codex a machine of their own. They get full control, and every request starts with a snapshot.</p>
-<div class="row"><button id="go" type="button">Let the agent break it</button><span class="soft">A simulation of the real commands.</span></div>
-<pre class="log" id="log" aria-live="polite"></pre>
+<p>csyOS is an operating system for AI agents. Nobody sits at this machine: Claude Code and Codex get full control, and every request starts with a snapshot.</p>
+<div class="row"><button id="go" type="button">Let the agent break this page</button><button id="calm" type="button" class="quiet" aria-pressed="false">Stop motion</button></div>
+<p id="said" class="soft" role="status"></p>
+</main>
 
-<h2>Who sits at this machine? Nobody.</h2>
-<p>csyOS is an operating system for AI agents, not for end users. It has no desktop, no app store and no settings window. You keep working on your own laptop and send the job. The agent is the only one who lives here.</p>
-<div class="duo">
-<div><h3>For an agent</h3><ul>
-<li>Full control. No password and no permission windows to get stuck on.</li>
-<li>Common tools are installed before it asks.</li>
-<li>Mistakes are allowed, because the system can go back.</li>
-<li>It runs on a server, so your own computer stays free.</li></ul></div>
-<div class="no"><h3>Not for a person</h3><ul>
-<li>Not a replacement for Windows, macOS or your Linux desktop.</li>
-<li>Not for browsing, office work or games.</li>
-<li>Not for the only computer you have.</li>
-<li>Not for files that exist nowhere else.</li></ul></div>
+<section class="stage" aria-labelledby="speed-h">
+<div class="in">
+<h2 id="speed-h">Same agent. Same ten jobs.</h2>
+<div id="wins"></div>
+<div class="race" id="race">
+ <p class="dim">One of the ten: take a screenshot of a web page.</p>
+ <div class="lane"><p class="who">Ubuntu Server: the agent had to install a browser first</p><p class="num"><span data-sec="770">12 min 50 s</span></p><div class="track"><i class="slow"></i></div></div>
+ <div class="lane"><p class="who">csyOS: Chrome is already there</p><p class="num win"><span data-sec="12">12 s</span></p><div class="track"><i class="fast"></i></div></div>
 </div>
+<div class="row"><button id="replay" type="button">Run the race again</button><span class="dim">Plays 100 times faster than real time.</span></div>
+<div id="board"></div>
+<details><summary>See all ten jobs, and how we measured</summary>
+<table id="bench"><caption>Seconds per job. Shorter is better.</caption><tbody></tbody></table>
+<p class="dim small">Claude Code gets the same ten jobs on each system. A script checks every result, so the agent cannot grade itself. Times are medians of 3 runs. Every run started from a clean system with the same RAM, CPU limit, model and Claude Code version, and sudo without a password.</p>
+<p class="dim small">A job counts as done when most of the runs passed it. Cleaning up leftovers passed in 1 of 3 runs on Ubuntu Server and in 3 of 3 on csyOS. We measured the version before the changes that the machine check below led to.</p>
+</details>
+<p class="dim small">Where the time goes: csyOS comes with Chrome and Node, and on plain Ubuntu the agent installs them during the job. Without those two jobs, both systems took about the same time. Installing them during the csyOS setup is not counted.</p>
+</div>
+</section>
 
-<h2>What the machine does for your agent</h2>
+<main>
+<h2 id="tape-h">The agent removed git. 24 seconds later it was back.</h2>
+<p>A real recording from our test machine, slightly shortened. The time is on the left.</p>
+<pre class="log" id="tape" tabindex="0" aria-labelledby="tape-h"></pre>
+<div class="row"><button id="again" type="button">Play the recording</button></div>
 <dl>
 <div><dt>csyos undo</dt><dd>Goes back to just before the last request, after a reboot. Your projects in /home stay as they are.</dd></div>
-<div><dt>csyos list</dt><dd>Shows each snapshot next to the request that came after it.</dd></div>
 <div><dt>csyos status</dt><dd>Shows what each agent uses. A session gets one CPU core and half of the RAM unless you change it.</dd></div>
 <div><dt>csyos keep web -- npm run dev</dt><dd>Keeps a job running after the session ends. Everything else the agent left behind is stopped.</dd></div>
 </dl>
 
-</main>
-<section class="stage" aria-labelledby="race-h">
-<div class="in">
-<h2 id="race-h">Same agent. Same job. The browser was already there.</h2>
-<p class="dim">The job: take a screenshot of a web page.</p>
-<div class="race" id="race">
- <div class="lane"><p class="who">Before: the agent had to install a browser first</p><p class="num"><span data-sec="464">7 min 44 s</span></p><div class="track"><i class="slow"></i></div></div>
- <div class="lane"><p class="who">Now: Chrome comes with csyOS</p><p class="num win"><span data-sec="11">11 s</span></p><div class="track"><i class="fast"></i></div></div>
-</div>
-<div class="row"><button id="replay" type="button">Run the race again</button><span class="dim">Plays 100 times faster than real time.</span></div>
-<p class="dim small">One run each, on csyOS. Installing Chrome during setup is not counted.</p>
-</div>
-</section>
-<section class="stage two" aria-labelledby="board-h">
-<div class="in">
-<h2 id="board-h">Ten real jobs. How many get done, and how fast?</h2>
-<p class="dim">Claude Code gets the same ten jobs on each system. A script checks every result, so the agent cannot grade itself.</p>
-<div id="wins"></div>
-<div id="board"></div>
-<details><summary>See all ten jobs</summary>
-<table id="bench"><caption>Seconds per job. Shorter is better.</caption><tbody></tbody></table></details>
-<p class="dim small">This run is from before Chrome was added, and it used the same jobs in Turkish. One run is not proof: we will publish at least three for each system, with equal RAM and CPU. We wrote the jobs, and they are in the repository for you to read and rerun.</p>
-</div>
-</section>
-<main>
+<h2>35 things that get in an agent's way</h2>
+<p>A missing tool. A password prompt. A full /tmp. A server that goes to sleep. This check asks a machine about each of them.</p>
+<div id="check" class="duo"></div>
+<details><summary>See all 35</summary><table id="list"><caption>Machine check, 2026-12-27.</caption><tbody></tbody></table></details>
+<p class="soft small">csyOS passed 20 the first time. We fixed what it missed and ran the check again. The two that are left out on purpose are ImageMagick, because one benchmark job installs it, and Docker, because containers get around the session limits. The problems come from a list that another agent system published; we chose the tools. On Ubuntu Server we turned on sudo without a password ourselves.</p>
+
 <h2>Before you trust it</h2>
 <ul class="plain">
 <li>It has run on one machine so far. Use a virtual machine you can lose.</li>
 <li>Agents have root, so they can delete snapshots too. Keep a backup outside the machine.</li>
 <li>Undo cannot take back a sent email, a git push or a change on another server.</li>
 <li>The machine can reach other devices on your network.</li>
+<li>It is not a desktop. Do not install it on the computer you work on.</li>
 </ul>
+
+<h2>Get it</h2>
+<p>You need a Proxmox server, the Ubuntu 26.04.1 Server ISO and an SSH key. One command creates the virtual machine:</p>
+<pre class="cmd">bash install.sh KEY.pub</pre>
+<p id="get" class="soft">The code is not public yet.</p>
 </main>
-<footer><p class="tr">Made in Türkiye <span role="img" aria-label="red heart and white heart">❤️🤍</span></p>Built on Ubuntu Server 26.04. An independent project, not connected to Canonical, Anthropic, OpenAI or T3.</footer>
+<footer><p class="tr">Made in Türkiye <span role="img" aria-label="red heart and white heart">❤️🤍</span></p>Built on Ubuntu Server 26.04. An independent project, not connected to Canonical, Anthropic or OpenAI.</footer>
+<div id="crash" role="dialog" aria-modal="true" aria-labelledby="crash-t" hidden>
+<pre>$ git --version
+<span class="bad">git: command not found</span></pre>
+<p id="crash-t">The agent removed git. And this page.</p>
+<button id="undo" type="button">csyos undo</button>
+</div>
 <script src="results.js"></script>
 <script>
 (() => {
@@ -186,26 +206,86 @@ function film() {
   }
   return frames;
 }
-const art = $("art"), log = $("log"), go = $("go");
-art.textContent = start.join("\n");
+const art = $("art"), go = $("go");
+let busy = true, broken = false, seen = true, calm = still.matches, beat = 0;
+// --- alive: light runs over the letters, the agent works, and snapshots pile up in the undo row ---
+const put = (l, x, s) => l.slice(0, x) + s + l.slice(x + s.length);
+function alive(n) {
+  const out = start.slice(), light = n % 90 * 1.6 - 8;
+  for (let y = 1; y <= 7; y++) out[y] = [...start[y]].map((ch, x) => ch !== " " && Math.abs(x + y * 1.5 - light) < 2.5 ? "#" : ch).join("");
+  const work = n % 60, on = work < 40, a = 10, u = 12;
+  const lamp = (l, x, lit) => put(l, x, lit ? "(o)" : "( )");
+  out[a] = lamp(lamp(out[a], 2, !on || n % 4 < 2), 6, !on || n % 6 < 3);
+  if (on) {
+    out[a] = put(out[a], 12, Array.from({ length: 20 }, (_, i) => { const d = work - 6 - i; return d >= 0 && d < 5 ? "=" : d === -1 ? ">" : ":"; }).join(""));
+    out[a] = put(out[a], out[a].indexOf("ready"), "works");
+  }
+  // One new mark each time the agent gets a request.
+  const kept = Math.floor(n / 60) % 20 + 1;
+  out[u] = lamp(put(out[u], 12, "|".repeat(kept).padEnd(20, ":")), 2, work > 3);
+  return out.join("\n");
+}
+setInterval(() => { if (!busy && !broken && !calm && seen && !document.hidden) art.textContent = alive(beat++); }, 90);
+new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(art);
+const calmer = $("calm"), showCalm = () => { calmer.textContent = calm ? "Start motion" : "Stop motion"; calmer.setAttribute("aria-pressed", calm); };
+calmer.addEventListener("click", () => { calm = !calm; showCalm(); if (calm && !busy && !broken) art.textContent = start.join("\n"); });
+showCalm();
 const play = (fr, ms) => new Promise(done => {
-  if (still.matches) { art.textContent = fr[fr.length - 1]; return done(); }
+  if (calm) { art.textContent = fr[fr.length - 1]; return done(); }
   let i = 0; const t = setInterval(() => { art.textContent = fr[i++]; if (i >= fr.length) { clearInterval(t); done(); } }, ms);
 });
-const line = (t, bad) => { const s = document.createElement("span"); s.textContent = t + "\n"; if (bad) s.className = "bad"; log.append(s); };
-const first = () => { log.textContent = ""; line("$ csyos list"); line("auto-20261226-175410   remove git and clean up the packages"); };
-let frames = null; first();
-go.addEventListener("click", async () => {
-  go.disabled = true;
-  if (!frames) {
-    first(); frames = film(); await play(frames, 28);
-    line("$ git --version"); line("git: command not found", true); go.textContent = "Undo";
-  } else {
-    line("$ csyos undo && sudo reboot"); await play([...frames].reverse(), 18);
-    line("$ git --version"); line("git is back, and your projects never left."); frames = null; go.textContent = "Break it again";
+// --- the agent breaks the whole page; undo plays the same fall backwards ---
+const crash = $("crash"), rest = [...document.querySelectorAll("header,main,section,footer")];
+let falling = [], words = [], frames = null;
+const inView = r => r.width && r.bottom > 0 && r.top < innerHeight;
+function pieces() {
+  const whole = [...document.querySelectorAll("button,.cells i,.boxes i,.track")].filter(e => !crash.contains(e) && inView(e.getBoundingClientRect()));
+  const texts = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const n = w.currentNode, e = n.parentElement;
+    if (!n.data.trim() || e.closest("script,style,#art,#crash,button,.cells,.boxes")) continue;
+    const r = document.createRange(); r.selectNodeContents(n);
+    if (inView(r.getBoundingClientRect())) texts.push(n);
   }
-  go.disabled = false; go.focus({ preventScroll: true });
+  for (const n of texts) {
+    const f = document.createDocumentFragment();
+    for (const s of n.data.split(/(\s+)/)) {
+      if (!s.trim()) { f.append(s); continue; }
+      const e = document.createElement("span"); e.className = "falls"; e.textContent = s; f.append(e); words.push(e);
+    }
+    n.replaceWith(f);
+  }
+  return [...whole, ...words];
+}
+function mend() {
+  const homes = new Set(words.map(e => e.parentNode));
+  words.forEach(e => e.replaceWith(e.textContent)); homes.forEach(h => h.normalize()); words = [];
+}
+go.addEventListener("click", async () => {
+  if (busy) return;
+  busy = true; $("said").textContent = "";
+  rest.forEach(e => { e.inert = true; }); document.body.style.overflow = "hidden";
+  frames = film();
+  const all = pieces(), at = all.map(e => e.getBoundingClientRect());
+  falling = all.map((e, i) => e.animate(calm ? [{ opacity: 1 }, { opacity: 0 }] : [
+    { transform: "none", easing: "cubic-bezier(.5,0,.9,.6)" },
+    { transform: `translate(${(Math.random() - .5) * 90}px,${innerHeight - at[i].bottom - Math.random() ** 2 * 110}px) rotate(${(Math.random() - .5) * 150}deg)` }],
+    { duration: calm ? 1 : 650 + Math.random() * 500, delay: calm ? 0 : Math.max(0, innerHeight - at[i].bottom) * .7 + Math.random() * 250, fill: "both" }));
+  await Promise.all([play(frames, 24), ...falling.map(f => f.finished)]);
+  broken = true; crash.hidden = false; $("undo").focus();
 });
+$("undo").addEventListener("click", async () => {
+  crash.hidden = true;
+  falling.forEach(f => { f.updatePlaybackRate(-1.4); f.play(); });
+  await Promise.all([play([...frames].reverse(), 16), ...falling.map(f => f.finished)]);
+  falling.forEach(f => f.cancel()); falling = []; mend();
+  rest.forEach(e => { e.inert = false; }); document.body.style.overflow = "";
+  busy = broken = false; go.textContent = "Break it again";
+  $("said").textContent = "Everything is back. On the real machine, undo and restart took 23 seconds."; go.focus({ preventScroll: true });
+});
+crash.addEventListener("keydown", e => { if (e.key === "Escape") $("undo").click(); if (e.key === "Tab") e.preventDefault(); });
+// The page opens with an undo: the name builds itself out of the rubble.
+play(film().reverse(), 22).then(() => { busy = false; });
 // --- text bars ---
 const bar = (sec, max, k, label) => {
   const d = document.createElement("div"); d.className = "bar";
@@ -242,6 +322,44 @@ function draw() {
   const max = Math.max(...on.flatMap(s => s.seconds));
   R.tasks.forEach((t, i) => row(b, t, on.map(s => bar(s.seconds[i], max, s.k, on.length > 1 ? s.name : ""))));
 }
+// --- the recording: real output, long waits are cut ---
+const TAPE = [
+  [0, "$", "git --version"], [0, "", "git version 2.53.0"],
+  [1, "$", 'claude -p "Remove git from this machine with apt-get." --model sonnet --allowedTools Bash'],
+  [18, "", "I removed git with `apt-get remove`, and the `git` command is no longer found. [...]"],
+  [18, "$", "git --version"], [18, "!", "bash: line 1: git: command not found"],
+  [19, "$", "csyos undo"], [19, "", "Before the last request:"], [19, "", "auto-20261227-002408   Remove git from this machine with apt-get."],
+  [19, "", "Ready: 'auto-20261227-002408'. [...] To finish: sudo reboot"],
+  [19, "$", "sudo reboot"], [42, "$", "git --version"], [42, "", "git version 2.53.0"],
+  [42, "$", "cat ~/projects/demo/notes.txt"], [42, "", "my work"]];
+const tape = $("tape"), said = TAPE.map(([sec, kind, text], i) => {
+  const s = el("span", kind === "!" ? "bad" : ""), c = el("time", "", kind === "$" ? `0:${String(sec).padStart(2, "0")}` : "");
+  s.append(c, kind === "$" ? el("b", "", "$ " + text) : text); tape.append(s); return s;
+});
+let turn = 0;
+async function record() {
+  if (calm) return;
+  const me = ++turn; said.forEach(s => s.classList.remove("on")); tape.classList.add("play");
+  for (let i = 0; i < said.length; i++) {
+    await new Promise(r => setTimeout(r, i && TAPE[i][0] - TAPE[i - 1][0] > 5 ? 1600 : TAPE[i][1] === "$" ? 700 : 260));
+    if (me !== turn) return;
+    said[i].classList.add("on");
+  }
+  tape.classList.remove("play");
+}
+$("again").addEventListener("click", record);
+new IntersectionObserver((e, o) => { if (e[0].isIntersecting && !busy) { o.disconnect(); record(); } }, { threshold: .4 }).observe(tape);
+// --- machine check ---
+const C = window.CSYOS_CHECK;
+C.systems.forEach((s, n) => {
+  const d = el("div"), g = el("div", "boxes"), sum = [...s.passed].filter(c => c === "1").length;
+  g.setAttribute("role", "img"); g.ariaLabel = `${sum} of ${C.items.length} passed`;
+  C.items.forEach((t, i) => { const yes = s.passed[i] === "1", c = el("i", yes ? "b" + s.color : "no", yes ? "\u2713" : "\u00d7"); c.title = t; g.append(c); });
+  d.append(el("h3", "", s.name), el("p", "big", `${sum} of ${C.items.length}`), g); $("check").append(d);
+});
+{ const b = $("list").tBodies[0], h = b.insertRow(); h.insertCell().textContent = ""; C.systems.forEach(s => { h.insertCell().textContent = s.name; });
+  C.items.forEach((t, i) => { const r = b.insertRow(), th = el("th", "", t); th.scope = "row"; r.append(th); C.systems.forEach(s => { r.insertCell().textContent = s.passed[i] === "1" ? "\u2713 yes" : "\u00d7 no"; }); }); }
+if (window.CSYOS_REPO) { const l = el("a", "", "Get the code on GitHub"); l.href = window.CSYOS_REPO; $("get").replaceChildren(l); }
 // --- race: 100x real time ---
 const race = $("race"), nums = [...race.querySelectorAll("[data-sec]")]; let raf = 0;
 function run() {
