@@ -15,3 +15,4 @@ want "session stop a1" stop a1
 want "session keep web -- python3 -m http.server" keep web -- python3 -m http.server
 want "session logs web" logs web
 for y in "" "undo x" "save" "keep web ls" "unknown"; do if bash "$c" $y 2>/dev/null; then echo "FAIL: '$y' was accepted"; exit 1; fi; done; echo "pass: wrong usage is refused"
+for y in help -h --help; do bash "$c" $y | grep -q "csyos undo" || { echo "FAIL: $y"; exit 1; }; done; echo "pass: help ends without an error"

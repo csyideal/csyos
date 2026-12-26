@@ -20,10 +20,23 @@ if ! command -v google-chrome >/dev/null; then
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$deb"
 fi
 
+# Things that stop agents on a normal server. bench/machine-check.sh tests them.
+missing=()
+for p in fd-find zip cmake sqlite3 ffmpeg xvfb; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
+if [ ${#missing[@]} -gt 0 ]; then
+  sudo apt-get update -q
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q "${missing[@]}"
+fi
+[ -e /usr/local/bin/fd ] || sudo ln -s /usr/bin/fdfind /usr/local/bin/fd # Ubuntu calls it fdfind
+sudo install -m 644 "$here/etc/90-csyos.conf" /etc/sysctl.d/90-csyos.conf
+sudo sysctl -q -p /etc/sysctl.d/90-csyos.conf
+sudo systemctl -q mask sleep.target suspend.target hibernate.target hybrid-sleep.target
+sudo systemctl -q mask tmp.mount # from the next start on, /tmp is on the disk and not in memory
+
 sudo install -d -m 755 /etc/claude-code /etc/codex /etc/systemd/user /usr/local/lib/csyos/bin
 sudo install -m 755 "$here/csyos-session" /usr/local/bin/csyos-session
 sudo install -m 755 "$here/csyos" /usr/local/bin/csyos
-for k in claude codex; do sudo install -m 755 "$here/wrapper" "/usr/local/lib/csyos/bin/$k"; done
+for k in claude codex; do sudo install -m 755 "$here/wrapper" "/usr/local/lib/csyos/bin/$k"; sudo ln -sfn "/usr/local/lib/csyos/bin/$k" "/usr/local/bin/$k"; done # the link is for plain shells
 sudo install -m 644 "$here/etc/claude-managed-settings.json" /etc/claude-code/managed-settings.json
 sudo install -m 644 "$here/etc/codex-hooks.json" /etc/codex/hooks.json
 sudo install -m 644 "$here/etc/MACHINE.md" /etc/claude-code/CLAUDE.md
@@ -58,6 +71,8 @@ check "a leftover process is stopped" '! pgrep -f "sleep 9876[1]" >/dev/null'
 check "a leftover process started with sudo is stopped" '! pgrep -f "sleep 9876[2]" >/dev/null'
 k=0; csyos-session run check -- bash -c 'exit 7' || k=$?
 check "the exit code is kept" '[ $k = 7 ]'
+bare=$(env -i HOME="$HOME" PATH=/usr/local/bin:/usr/bin:/bin csyos-session run check -- cat /proc/self/cgroup 2>/dev/null || true)
+check "a bare shell gets the limits too" '[[ "$bare" == *csyos.slice* ]]'
 csyos keep check -- bash -c 'while :; do :; done' >/dev/null; sleep 2
 status=$(csyos status); echo "$status"
 percent=$(awk '$1=="check"{sub("%","",$3); print $3}' <<<"$status")

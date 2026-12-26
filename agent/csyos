@@ -1,8 +1,8 @@
 #!/bin/bash
 # csyos: one command for snapshots (csyos-snap) and agent sessions (csyos-session).
 set -euo pipefail
-usage() {
-  cat >&2 <<'S'
+help() {
+  cat <<'S'
 Usage:
   csyos undo                    go back to just before the last agent request
   csyos list                    show snapshots and the request behind each one
@@ -15,10 +15,11 @@ Usage:
   csyos logs NAME               output of a kept job
 undo and restore take effect after: sudo reboot
 S
-  exit 2
 }
+usage() { help >&2; exit 2; }
 cmd=${1:-}; [ $# = 0 ] || shift
 case "$cmd" in
+  help|-h|--help) help; exit 0 ;;
   undo|list|status) [ $# = 0 ] || usage ;;
   save|restore|delete|stop|logs) [ $# = 1 ] || usage ;;
   keep) [ $# -ge 3 ] && [ "$2" = "--" ] || usage ;;

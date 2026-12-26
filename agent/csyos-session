@@ -15,6 +15,8 @@ S
 }
 u() { systemctl --user "$@"; }
 [ "$(id -u)" != 0 ] || die "run this without sudo"
+# A bare shell (cron, some SSH tools) does not know where the user session is; without it there are no limits.
+if [ -z "${XDG_RUNTIME_DIR:-}" ] && [ -d "/run/user/$(id -u)" ]; then XDG_RUNTIME_DIR="/run/user/$(id -u)"; export XDG_RUNTIME_DIR; fi
 
 # Default limits; /etc/csyos.conf can change them.
 SESSION_CPU=100% SESSION_RAM=50%

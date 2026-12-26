@@ -59,3 +59,20 @@ echo '{"type":"result","is_error":false,"num_turns":2,"total_cost_usd":0.01,"res
     r = subprocess.run([sys.executable, str(path), "compare", str(f), str(f)], capture_output=True, text=True)
     assert r.returncode == 0 and "1/2" in r.stdout, r.stdout + r.stderr
     print("pass: end to end with a fake agent\n", r.stdout)
+
+# Machine errors: problems of the machine count, problems that are part of the job do not.
+with tempfile.TemporaryDirectory() as t:
+    def one(text, as_list=False):
+        f = Path(t) / "x.jsonl"
+        content = [{"type": "text", "text": text}] if as_list else text
+        f.write_text(json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "content": content}]}}) + "\nnot json\n")
+        return [k for k, _ in bench.machine_errors(f)]
+    assert one("bash: line 1: npm: command not found\nbash: cc: command not found") == ["missing tool"]
+    assert one("/bin/sh: 1: cc: not found", True) == ["missing tool"]
+    assert one("sudo: interactive authentication is required") == ["no permission"]
+    assert one("ls: cannot open: Permission denied\nwrite: No space left on device") == ["no permission", "machine limit"]
+    for text in ("FAILED (failures=2)", "primes.c:9:25: error: expected ';' before 'return'", "not ok 2 - many spaces", "HTTP 404 page not found", ""):
+        assert one(text) == [], text
+    r = subprocess.run([sys.executable, str(path), "errors", t], capture_output=True, text=True)
+    assert r.returncode == 0 and "0 machine errors in 1 jobs" in r.stdout, r.stdout + r.stderr
+print("pass: machine errors are counted apart from job errors")

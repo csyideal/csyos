@@ -3,11 +3,12 @@
 
   python3 bench.py run --system csyos [--jobs 1,2] [--model sonnet]
   python3 bench.py compare result-*.json
+  python3 bench.py errors ~/bench-work/csyos-*
 
 Claude Code gets only the jobs in this file and runs commands without asking.
 Use it only in a test VM.
 """
-import argparse, json, os, shutil, signal, struct, subprocess, sys, time, urllib.request
+import argparse, json, os, re, shutil, signal, struct, subprocess, sys, time, urllib.request
 from pathlib import Path
 
 WORK = Path.home() / "bench-work"
@@ -203,6 +204,46 @@ def cpu_seconds():
         return 0.0
 
 
+# Problems of the machine, not of the job. A failing test or a compiler error is part of a job and is not here.
+MACHINE = {
+    "missing tool": r"command not found|(?m:^(?:/bin/)?(?:ba)?sh: .*: not found$)|No module named|executable file not found|spawn \S+ ENOENT",
+    "no permission": r"Permission denied|Operation not permitted|(?:password|terminal) is required|interactive authentication is required|are you root",
+    "browser or screen": r"cannot open display|Missing X server|No usable sandbox|error while loading shared libraries",
+    "machine limit": r"No space left on device|ENOSPC|Too many open files|Cannot allocate memory|Out of memory",
+    "command timed out": r"Command timed out",
+}
+
+
+def machine_errors(p):
+    """Counts each kind at most once per tool call, also when the agent's command went on after the error."""
+    found = []
+    for line in p.read_text(errors="replace").splitlines():
+        try:
+            content = json.loads(line)["message"]["content"]
+        except (ValueError, KeyError, TypeError):
+            continue
+        for b in content if isinstance(content, list) else []:
+            if not isinstance(b, dict) or b.get("type") != "tool_result":
+                continue
+            c = b.get("content")
+            text = c if isinstance(c, str) else "\n".join(str(x.get("text", "")) for x in c or [] if isinstance(x, dict))
+            for kind, pattern in MACHINE.items():
+                m = re.search(pattern, text)
+                if m:
+                    start = text.rfind("\n", 0, m.start()) + 1
+                    found.append((kind, text[start:].splitlines()[0][:140]))
+    return found
+
+
+def errors(dirs):
+    """Shows every counted line, so that a person can check the count."""
+    for d in map(Path, dirs):
+        found = [(f.stem, *e) for f in sorted(d.glob("*.jsonl")) for e in machine_errors(f)]
+        print(f"{d.name}: {len(found)} machine errors in {len(list(d.glob('*.jsonl')))} jobs")
+        for job, kind, text in found:
+            print(f"  job {job}  {kind:<18} {text}")
+
+
 def read_stream(p):
     o = {"tools": 0, "tool_errors": 0, "turns": None, "cost_usd": None, "agent_error": True, "note": "no result line"}
     for line in p.read_text(errors="replace").splitlines():
@@ -267,7 +308,8 @@ def run(a):
         except Exception as e:
             passed = False
             print("   check failed:", e)
-        g = {"no": n, "name": name, "passed": passed, "seconds": round(seconds, 1), "cpu_seconds": round(cpu, 1), "timed_out": timed_out, **read_stream(log)}
+        g = {"no": n, "name": name, "passed": passed, "seconds": round(seconds, 1), "cpu_seconds": round(cpu, 1), "timed_out": timed_out,
+             "machine_errors": [k for k, _ in machine_errors(log)], **read_stream(log)}
         s["jobs"].append(g)
         out.write_text(json.dumps(s, ensure_ascii=False, indent=1))
         print(f"   {'PASS' if passed else 'FAIL'}  {g['seconds']} s  CPU {g['cpu_seconds']} s  tool errors {g['tool_errors']}/{g['tools']}", flush=True)
@@ -303,7 +345,11 @@ def main():
     c.add_argument("--limit", type=int, default=900, help="most seconds for one job")
     k = sub.add_parser("compare")
     k.add_argument("file", nargs="+")
+    e = sub.add_parser("errors", help="list the machine errors in the logs of a run")
+    e.add_argument("dir", nargs="+")
     a = p.parse_args()
+    if a.k == "errors":
+        return errors(a.dir)
     run(a) if a.k == "run" else table([json.loads(Path(f).read_text()) for f in a.file])
 
 
