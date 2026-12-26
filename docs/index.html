@@ -63,6 +63,9 @@ tr{border-top:1px solid var(--line)}
 .cells .wait{border:1px dashed #69717a}
 .b0{background:var(--s0)}.b1{background:var(--s1)}.b2{background:var(--s2)}
 .sys p{margin:0}.big{font-size:30px;font-weight:700;letter-spacing:-.05em;line-height:1.2}
+#wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:32px 56px}
+#wins:not(:empty){margin-top:40px}
+#wins p{margin:0}#wins .num{font-size:clamp(64px,13vw,150px)}
 summary{cursor:pointer;padding:12px 0;font-weight:700}
 .stage .in>.small{margin-top:24px}
 pre.cmd{background:var(--fill);padding:14px 16px;margin:0 0 16px;overflow-x:auto;font:inherit;font-size:14px}
@@ -122,6 +125,7 @@ footer{margin-top:72px;padding-top:20px;padding-bottom:40px;color:var(--soft);fo
 <div class="in">
 <h2 id="board-h">Ten real jobs. How many get done, and how fast?</h2>
 <p class="dim">Claude Code gets the same ten jobs on each system. A script checks every result, so the agent cannot grade itself.</p>
+<div id="wins"></div>
 <div id="board"></div>
 <details><summary>See all ten jobs</summary>
 <table id="bench"><caption>Seconds per job. Shorter is better.</caption><tbody></tbody></table></details>
@@ -224,6 +228,17 @@ function draw() {
     else out.append(el("p", "dim", "Not measured yet"));
     d.append(el("h3", "", s.name), cells, out); board.append(d);
   });
+  // Less time in percent, only with 3 or more runs on both sides. A loss is shown the same way.
+  const wins = $("wins"), me = on.find(s => s.name === "csyOS"); wins.textContent = "";
+  const done = s => s.passed.filter(Boolean).length;
+  for (const s of on) {
+    if (!me || s === me || me.runs < 3 || s.runs < 3) continue;
+    const won = me.total <= s.total, [a, b] = won ? [me, s] : [s, me], d = el("div");
+    d.append(el("p", won ? "num win" : "num", `${Math.floor((1 - a.total / b.total) * 100)}%`),
+      el("p", "", `less time: ${a.name} compared with ${b.name}`),
+      el("p", "dim small", `${time(Math.round(a.total))} against ${time(Math.round(b.total))}. Jobs done: ${done(a)} and ${done(b)} of ${R.tasks.length}. Median of ${Math.min(a.runs, b.runs)} or more runs.`));
+    wins.append(d);
+  }
   const max = Math.max(...on.flatMap(s => s.seconds));
   R.tasks.forEach((t, i) => row(b, t, on.map(s => bar(s.seconds[i], max, s.k, on.length > 1 ? s.name : ""))));
 }
@@ -241,7 +256,7 @@ function run() {
 }
 $("replay").addEventListener("click", run);
 new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); run(); } }, { threshold: .5 }).observe(race);
-draw(); let w = innerWidth > 600; addEventListener("resize", () => { if (w !== innerWidth > 600) { w = !w; draw(); } });
+window.csyosDraw = draw; draw(); let w = innerWidth > 600; addEventListener("resize", () => { if (w !== innerWidth > 600) { w = !w; draw(); } });
 })();
 </script>
 </body>
