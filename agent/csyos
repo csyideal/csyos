@@ -1,5 +1,5 @@
 #!/bin/bash
-# csyos: English front end for `geri` (snapshots) and `ajan` (agent sessions).
+# csyos: one command for snapshots (csyos-snap) and agent sessions (csyos-session).
 set -euo pipefail
 usage() {
   cat >&2 <<'S'
@@ -25,13 +25,13 @@ case "$cmd" in
   *) usage ;;
 esac
 case "$cmd" in
-  undo) exec sudo geri son ;;
-  list) exec sudo geri liste ;;
-  save) exec sudo geri kaydet "$1" ;;
-  restore) exec sudo geri don "$1" ;;
-  delete) exec sudo geri sil "$1" ;;
-  status) exec ajan durum ;;
-  stop) exec ajan durdur "$1" ;;
-  keep) exec ajan acik "$@" ;;
-  logs) exec ajan gunluk "$1" ;;
+  undo) exec sudo csyos-snap undo ;;
+  list) exec sudo csyos-snap list ;;
+  save) exec sudo csyos-snap save "$1" ;;
+  restore) exec sudo csyos-snap restore "$1" ;;
+  delete) exec sudo csyos-snap delete "$1" ;;
+  status) exec csyos-session status ;;
+  stop) exec csyos-session stop "$1" ;;
+  keep) exec csyos-session keep "$@" ;;
+  logs) exec csyos-session logs "$1" ;;
 esac

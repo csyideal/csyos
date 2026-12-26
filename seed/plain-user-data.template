@@ -1,0 +1,19 @@
+#cloud-config
+# Plain Ubuntu Server, for comparison. ERASES THE DISK: use it only in an empty virtual machine.
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard: {layout: "@KEYBOARD@"}
+  timezone: "@TIMEZONE@"
+  source: {id: ubuntu-server}
+  identity: {hostname: plain-ubuntu, realname: Agent, username: agent, password: "@PASSWORD_HASH@"}
+  ssh:
+    install-server: true
+    allow-pw: false
+    authorized-keys: ["@SSH_KEY@"]
+  packages: [qemu-guest-agent, curl]
+  early-commands:
+    - mkdir -p /run/seed && mount -o ro LABEL=CIDATA /run/seed
+    - bash /run/seed/preflight.sh
+  storage: {layout: {name: direct}}
+  shutdown: poweroff

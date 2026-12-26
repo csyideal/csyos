@@ -1,0 +1,4 @@
+# Limit of all agents together. The rest of the machine (SSH too) always has room.
+[Slice]
+CPUQuota=@TOTAL_CPU@
+MemoryMax=80%

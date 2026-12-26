@@ -1,0 +1,34 @@
+#cloud-config
+# csyOS. ERASES THE DISK: use it only in an empty virtual machine.
+# install.sh fills in the @...@ fields.
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard: {layout: "@KEYBOARD@"}
+  timezone: "@TIMEZONE@"
+  source: {id: ubuntu-server}
+  identity:
+    hostname: csyos
+    realname: Agent
+    username: agent
+    password: "@PASSWORD_HASH@"
+  ssh:
+    install-server: true
+    allow-pw: false
+    authorized-keys: ["@SSH_KEY@"]
+  packages: [btrfs-progs, qemu-guest-agent, git, curl]
+  early-commands:
+    # Stop on a physical machine or a disk with data.
+    - mkdir -p /run/seed && mount -o ro LABEL=CIDATA /run/seed
+    - bash /run/seed/preflight.sh
+  storage:
+    swap: {size: 0}
+    config:
+      - {id: disk0, type: disk, match: {size: largest}, ptable: gpt, wipe: superblock-recursive, preserve: false, grub_device: true}
+      - {id: bios, type: partition, device: disk0, size: 1M, flag: bios_grub, preserve: false}
+      - {id: root, type: partition, device: disk0, size: -1, preserve: false}
+      - {id: root-fs, type: format, fstype: btrfs, volume: root, preserve: false}
+      - {id: root-mount, type: mount, path: /, device: root-fs}
+  late-commands:
+    - bash /run/seed/btrfs-layout.sh
+  shutdown: poweroff

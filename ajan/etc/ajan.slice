@@ -1,4 +1,0 @@
-# Butun ajanlarin toplam siniri. Makinenin geri kalanina (SSH dahil) her zaman yer kalir.
-[Slice]
-CPUQuota=@TOPLAM_CPU@
-MemoryMax=80%

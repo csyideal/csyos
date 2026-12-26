@@ -1,0 +1,41 @@
+#!/bin/bash
+# Breaks the system on purpose and checks that it comes back:
+# csyos-selftest break --yes -> the VM restarts -> csyos-selftest check
+set -euo pipefail
+die() { echo "csyos-selftest: $*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || die "run this with sudo"
+[ -e /etc/csyos-vm ] && systemd-detect-virt --vm --quiet || die "this is not a csyOS VM"
+work=/home/agent/selftest
+fingerprint() { # packages, git, hosts and Python files
+  dpkg-query -W | sha256sum
+  sha256sum /usr/bin/git /etc/hosts
+  find /usr/lib/python3/dist-packages -type f -name '*.py' -print0 | sort -z | xargs -0 sha256sum | sha256sum
+}
+case "${1:-}" in
+  break)
+    [ "${2:-}" = "--yes" ] || die "this breaks the system on purpose; if you are sure: csyos-selftest break --yes"
+    [ ! -e "$work" ] || die "$work exists; rename the folder of the last test"
+    mkdir -p "$work"; fingerprint > "$work/before"
+    name="selftest-$(date +%s)"; csyos-snap save "$name"
+    echo "work done after the snapshot" > "$work/project.txt"
+    # Moves the files instead of deleting them; the system still breaks.
+    mkdir -p /root/broken-files
+    mv /usr/lib/python3/dist-packages /usr/bin/git /root/broken-files/
+    echo broken > /etc/hosts
+    if [ -e /usr/bin/git ]; then die "the system did not break"; fi
+    echo "The system is broken. Going back."
+    date +%s > "$work/start"
+    csyos-snap restore "$name"
+    systemctl reboot ;;
+  check)
+    [ -e "$work/start" ] || die "first: csyos-selftest break --yes"
+    fingerprint > "$work/after" || true
+    s=0
+    if cmp -s "$work/before" "$work/after"; then echo "PASS  the system is back"; else echo "FAIL  the system is different"; s=1; fi
+    if grep -q "work done" "$work/project.txt"; then echo "PASS  the project file is still there"; else echo "FAIL  the project file is gone"; s=1; fi
+    boot=$(awk '$1=="btime"{print $2}' /proc/stat)
+    echo "From the restore command to the start of the new boot: $((boot - $(cat "$work/start"))) s"
+    systemd-analyze time 2>/dev/null | head -n1 || true
+    exit $s ;;
+  *) echo "Usage: csyos-selftest break --yes | csyos-selftest check" >&2; exit 2 ;;
+esac

@@ -1,0 +1,86 @@
+#!/bin/bash
+# csyos-snap: save, list and restore the system. /home does not go back; projects stay there.
+# From a rescue ISO: mount -o subvolid=5 /dev/sda2 /mnt && bash /mnt/@/usr/local/sbin/csyos-snap --root /mnt restore NAME
+set -euo pipefail
+die() { echo "csyos: $*" >&2; exit 1; }
+usage() { echo "Usage: csyos-snap [--root DIR] save NAME | auto [--prompt] | list | undo | restore NAME | delete NAME" >&2; exit 2; }
+
+top=""; rescue=0; last=/run/csyos-last
+AUTO_KEEP=20                           # how many automatic snapshots stay
+AUTO_INTERVAL=${CSYOS_AUTO_INTERVAL:-10}  # least seconds between two automatic snapshots
+if [ "${1:-}" = "--root" ]; then [ -n "${2:-}" ] || usage; top=$2; rescue=1; last="$top/.csyos-last"; shift 2; fi
+cmd=${1:-}; name=${2:-}
+case "$cmd" in save|restore|delete) [ -n "$name" ] || usage ;; list|auto|undo) ;; *) usage ;; esac
+if [ "$cmd" != auto ] && [ -n "$name" ]; then [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "a name can hold only letters, digits, dots, - and _"; fi
+
+if [ $rescue = 0 ]; then
+  [ "$(id -u)" = 0 ] || die "run this with sudo"
+  options=$(findmnt -nro OPTIONS /)
+  [[ ",$options," != *",subvol=/@broken-"* ]] || die "a restore is ready, restart first: sudo reboot"
+  [[ ",$options," == *",subvol=/@,"* ]] || die "the system did not start from the @ subvolume"
+  # Two agents at the same time take turns.
+  exec 9>/run/csyos.lock; flock -w 20 9 || die "another snapshot command is still running"
+  part=$(findmnt -nro SOURCE /); part=${part%%\[*}
+  top=$(mktemp -d /run/csyos.XXXXXX)
+  mount -o subvolid=5 "$part" "$top"
+  trap 'umount "$top" && rmdir "$top"' EXIT
+fi
+[ -d "$top/@" ] && [ -d "$top/@snapshots" ] || die "no @ and @snapshots in $top"
+
+notes="$top/@snapshots/.notes"   # the request behind each snapshot; only root can read it
+autos() { ls -1 "$top/@snapshots" | grep -E '^auto-[0-9]{8}-[0-9]{6}$' | sort -r || true; }
+show() { # NAME  request
+  local n=""; [ ! -f "$notes/$1" ] || n=$(cat "$notes/$1")
+  printf '%-28s %s\n' "$1" "$n"
+}
+remove() {
+  btrfs subvolume delete "${top:?}/@snapshots/${1:?}" >/dev/null
+  if [ -f "$notes/$1" ]; then unlink "$notes/$1"; fi
+}
+
+case "$cmd" in
+  save)
+    [ ! -e "$top/@snapshots/$name" ] || die "'$name' already exists"
+    sync
+    btrfs subvolume snapshot -r "$top/@" "$top/@snapshots/$name" >/dev/null
+    echo "Saved: $name" ;;
+  auto)
+    # Agents call this before every request. It prints nothing, because output would enter their context.
+    text=""
+    if [ "$name" = "--prompt" ] && command -v jq >/dev/null; then
+      text=$(timeout 3 cat | jq -r '.prompt // "" | tostring | gsub("[[:cntrl:]]+"; " ") | .[0:80]' 2>/dev/null || true)
+    fi
+    now=$(date +%s); before=$(cat "$last" 2>/dev/null || echo 0)
+    mkdir -p "$notes"; chmod 700 "$notes"
+    if [ $((now - before)) -lt "$AUTO_INTERVAL" ]; then
+      # A request that follows closely gets no snapshot of its own; it is added to the note of the last one.
+      newest=$(autos | head -n1)
+      if [ -n "$newest" ] && [ -n "$text" ]; then printf ' + %s' "$text" >> "$notes/$newest"; fi
+      exit 0
+    fi
+    auto="auto-$(date +%Y%m%d-%H%M%S)"
+    [ ! -e "$top/@snapshots/$auto" ] || exit 0
+    btrfs subvolume snapshot -r "$top/@" "$top/@snapshots/$auto" >/dev/null
+    echo "$now" > "$last"
+    [ -z "$text" ] || (umask 077; printf '%s' "$text" > "$notes/$auto")
+    # Only old automatic snapshots are deleted, never the ones made by hand.
+    autos | tail -n +$((AUTO_KEEP + 1)) | while read -r old; do remove "$old"; done ;;
+  list) ls -1 "$top/@snapshots" | while read -r s; do show "$s"; done ;;
+  delete)
+    [ -d "$top/@snapshots/$name" ] || die "'$name' does not exist"
+    remove "$name"
+    echo "Deleted: $name" ;;
+  undo|restore)
+    if [ "$cmd" = undo ]; then
+      name=$(autos | head -n1); [ -n "$name" ] || die "there is no automatic snapshot"
+      echo "Before the last request:"; show "$name"
+    fi
+    [ -d "$top/@snapshots/$name" ] || die "'$name' does not exist"
+    # Prepare the new copy first. If that fails, the running system has not changed.
+    stamp=$(date +%Y%m%d-%H%M%S); next="$top/@next-$stamp"; broken="$top/@broken-$stamp"
+    btrfs subvolume snapshot "$top/@snapshots/$name" "$next" >/dev/null
+    mv "$top/@" "$broken"
+    if ! mv "$next" "$top/@"; then mv "$broken" "$top/@"; die "could not go back; the old system is still in place"; fi
+    sync
+    echo "Ready: '$name'. The broken system is kept as ${broken##*/}. To finish: sudo reboot" ;;
+esac

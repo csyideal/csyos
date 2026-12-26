@@ -1,4 +1,4 @@
-<img src="docs/header.svg" alt="csyOS: an OS setup for your agents, with an undo button" width="100%">
+<img src="docs/header.svg" alt="csyOS: the undo button for AI agents" width="100%">
 
 > [!WARNING]
 > Early alpha. It has run on one virtual machine. Use it only on a machine you can lose.
@@ -22,10 +22,15 @@ The system is as it was before that request. Your projects in `/home` are not to
 only protection against an agent. It is a virtual machine for Claude Code and Codex, and
 nothing else.
 
-## Start
+## Who sits at this machine? Nobody.
+
+csyOS has no desktop. You keep working on your own laptop and send the job over SSH. Claude Code or
+Codex is the only one who lives on the VM.
+
+## Install in three steps
 
 You need a [Proxmox VE](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview)
-server. The install takes three steps.
+server.
 
 **1. Get Ubuntu.** In the Proxmox panel, open `local`, then ISO Images, then Download from
 URL. Check the file against `SHA256SUMS` on the same site.
@@ -38,35 +43,35 @@ https://releases.ubuntu.com/26.04/ubuntu-26.04.1-live-server-amd64.iso
 this folder, as root:
 
 ```sh
-bash kur.sh key.pub
+bash install.sh key.pub
 ```
 
 It asks for a new console password and installs Ubuntu by itself. The VM turns off when it is
 done. Then run the two `qm` commands that the script printed. Delete the small
-`ajan-os-tohum` ISO after that, because it holds a hash of the password.
+`csyos-seed` ISO after that, because it holds a hash of the password.
 
-**3. Add the agents.** Copy this folder to the VM, connect as the user `ajan`, and run this in
+**3. Add the agents.** Copy this folder to the VM, connect as the user `agent`, and run this in
 the folder:
 
 ```sh
-bash ajan/ajan-kur.sh
+bash agent/install-agents.sh
 ```
 
 Sign in to `claude` or `codex` and give it work.
 
-## What it does to the machine
+## What changes on the VM
 
 - **It makes a new VM.** It does not change your other VMs. The default is 4 cores (limited to
-  the work of 2), 4 GB of RAM and a 40 GB disk. For more: `RAM=8192 DISK=64 bash kur.sh key.pub`
-- **It gives agents full control.** `sudo` needs no password.
+  the work of 2), 4 GB of RAM and a 40 GB disk. To change it: `RAM=8192 DISK=64 KEYBOARD=de TIMEZONE=Europe/Berlin bash install.sh key.pub`
+- **The agent is root** whenever it wants to be. It never waits for a password.
 - **It saves the system before each request,** at most once every 10 seconds. The newest 20
   automatic snapshots stay. Snapshots that you make yourself stay until you delete them.
 - **It limits each agent session** to one CPU core and half of the RAM. Change it in
-  `/etc/ajan-os.conf`.
+  `/etc/csyos.conf`.
 - **It cleans up.** When a session ends, the processes it left behind are stopped.
 - **It installs the usual tools:** Chrome, Node, Python, git, gh, ripgrep and compilers.
 
-It is normal Ubuntu Server 26.04 with scripts and settings. It is not a new Linux distribution.
+Under all of this is the official Ubuntu Server 26.04 image.
 
 ## Commands
 
@@ -82,18 +87,20 @@ It is normal Ubuntu Server 26.04 with scripts and settings. It is not a new Linu
 | `csyos keep web -- npm run dev` | Run a job that stays after the session ends. |
 | `csyos logs web` | Show the output of a kept job. |
 
-## Status and limits
+## What we know so far
 
-Checked on 2026-12-26.
-
-**Tested,** on one VM: the install, going back after the system was broken on purpose, snapshots
+As of 2026-12-26, this worked on one VM: the install, going back after the system was broken on purpose, snapshots
 before requests, the session limits, and 10 of 10 benchmark tasks.
 
-**Not tested:** other machines, going back after a kernel update, the rescue from an Ubuntu ISO,
-and the `csyos` command on a real VM (only its tests pass; it calls the tested `geri` and `ajan`
-tools). We have not confirmed that Codex requests make a snapshot.
+These tests ran before the scripts were translated to English. The logic is the same, but the names
+changed, and **the English version has not been installed on a real VM yet.** Its tests without a VM pass.
 
-**Does not work:** UEFI virtual machines, ARM processors.
+Nobody has tried yet: other machines, going back after a kernel update, and the rescue from an
+Ubuntu ISO. We have not confirmed that Codex requests make a snapshot.
+
+It cannot run on UEFI virtual machines or ARM processors.
+
+## Where undo ends
 
 - **Undo is not a backup.** The agent has root, so it can delete the snapshots too. Keep
   Proxmox backups.
@@ -104,7 +111,6 @@ tools). We have not confirmed that Codex requests make a snapshot.
 - **Requests are stored.** The first 80 characters of each one are kept next to its snapshot.
   Only root can read them.
 - **Docker is outside the session limits.**
-- **The scripts speak Turkish.** Their messages, names and comments are not translated yet.
 
 ## Benchmarks
 
@@ -119,25 +125,25 @@ Claude Code gets the same 10 jobs on each system, and a script checks the result
 In that run, one screenshot took 7 min 44 s because the agent had to install a browser. We added
 Chrome to the setup, and the same job took 11 s (one run, install time not counted).
 
-One run is not proof. We will publish at least three for each system, with equal RAM and CPU,
-also where csyOS loses. We wrote the jobs, so read them: [`olcum/olc.py`](olcum/olc.py). Run them
+That run used the same jobs in Turkish. One run is not proof. We will publish at least three for each system, with equal RAM and CPU,
+also where csyOS loses. We wrote the jobs, so read them: [`bench/bench.py`](bench/bench.py). Run them
 only in a test VM, because the agent works without asking.
 
 ## What is in here
 
 | Path | What |
 |---|---|
-| `kur.sh` | Creates the VM on Proxmox |
-| `tohum/` | Ubuntu install, disk layout and the undo tool |
-| `ajan/` | Agents, snapshots before requests, session limits |
-| `olcum/` | The benchmark |
+| `install.sh` | Creates the VM on Proxmox |
+| `seed/` | Ubuntu install, disk layout and the undo tool |
+| `agent/` | Agents, snapshots before requests, session limits |
+| `bench/` | The benchmark |
 | `test/` | Tests that run without a VM |
-| `docs/` | The website and [developer notes in Turkish](docs/gelistirme-tr.md) |
+| `docs/` | The website and [developer notes](docs/development.md) |
 
 ## License
 
-[MIT](LICENSE). csyOS is a set of scripts. Ubuntu, Claude Code, Codex, Chrome and the other
-tools are downloaded from their makers, and their terms apply to you. csyOS is not made or
-endorsed by Canonical, Anthropic, OpenAI, Google, Proxmox or T3.
+The csyOS code is under the [MIT license](LICENSE). The installer downloads Ubuntu, Claude Code,
+Codex and Chrome from their official sources, each with its own license. None of those companies,
+nor Proxmox or T3, is behind this project.
 
 Made in Türkiye ❤️🤍

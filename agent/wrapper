@@ -1,0 +1,5 @@
+#!/bin/bash
+# Called as claude or codex; runs the real one in a limited session.
+name=$(basename "$0"); real="$HOME/.local/bin/$name"
+[ -x "$real" ] || { echo "$name is not installed: $real" >&2; exit 127; }
+exec /usr/local/bin/csyos-session run "$name" -- "$real" "$@"

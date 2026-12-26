@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {"hooks": [{"type": "command", "command": "sudo -n /usr/local/sbin/csyos-snap auto --prompt", "timeout": 30}]}
+    ]
+  }
+}

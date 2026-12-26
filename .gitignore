@@ -2,5 +2,5 @@
 *.pub
 *.iso
 *.log
-sonuc-*.json
+result-*.json
 __pycache__/

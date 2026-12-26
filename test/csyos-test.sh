@@ -1,17 +1,17 @@
 #!/bin/bash
-# csyos komutlarinin dogru alt komuta gittigini sahte sudo ve ajan ile sinar.
+# Checks with a fake sudo and csyos-session that each csyos command calls the right tool.
 set -euo pipefail
-c=$(cd "$(dirname "$0")/../ajan" && pwd)/csyos; t=$(mktemp -d /tmp/csyos-test.XXXXXX); trap 'rm -rf "${t:?}"' EXIT
-printf '#!/bin/bash\necho "sudo $*"\n' > "$t/sudo"; printf '#!/bin/bash\necho "ajan $*"\n' > "$t/ajan"; chmod +x "$t/sudo" "$t/ajan"
+c=$(cd "$(dirname "$0")/../agent" && pwd)/csyos; t=$(mktemp -d /tmp/csyos-test.XXXXXX); trap 'rm -rf "${t:?}"' EXIT
+printf '#!/bin/bash\necho "sudo $*"\n' > "$t/sudo"; printf '#!/bin/bash\necho "session $*"\n' > "$t/csyos-session"; chmod +x "$t/sudo" "$t/csyos-session"
 export PATH="$t:$PATH"
-bak() { local b=$1; shift; [ "$(bash "$c" "$@")" = "$b" ] || { echo "KALDI: $*"; exit 1; }; echo "gecti: $*"; }
-bak "sudo geri son" undo
-bak "sudo geri liste" list
-bak "sudo geri kaydet a1" save a1
-bak "sudo geri don a1" restore a1
-bak "sudo geri sil a1" delete a1
-bak "ajan durum" status
-bak "ajan durdur a1" stop a1
-bak "ajan acik web -- python3 -m http.server" keep web -- python3 -m http.server
-bak "ajan gunluk web" logs web
-for y in "" "undo x" "save" "keep web ls" "bilinmeyen"; do if bash "$c" $y 2>/dev/null; then echo "KALDI: '$y' kabul edildi"; exit 1; fi; done; echo "gecti: hatali kullanim reddedildi"
+want() { local b=$1; shift; [ "$(bash "$c" "$@")" = "$b" ] || { echo "FAIL: $*"; exit 1; }; echo "pass: $*"; }
+want "sudo csyos-snap undo" undo
+want "sudo csyos-snap list" list
+want "sudo csyos-snap save a1" save a1
+want "sudo csyos-snap restore a1" restore a1
+want "sudo csyos-snap delete a1" delete a1
+want "session status" status
+want "session stop a1" stop a1
+want "session keep web -- python3 -m http.server" keep web -- python3 -m http.server
+want "session logs web" logs web
+for y in "" "undo x" "save" "keep web ls" "unknown"; do if bash "$c" $y 2>/dev/null; then echo "FAIL: '$y' was accepted"; exit 1; fi; done; echo "pass: wrong usage is refused"
