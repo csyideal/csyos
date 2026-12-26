@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>csyOS: an OS setup for your agents, with an undo button</title>
+<meta name="description" content="csyOS gives Claude Code and Codex a machine of their own, and takes a snapshot before every request.">
+<style>
+:root{--bg:#fff;--ink:#191919;--soft:#5f5f5f;--line:#d4d4d4;--fill:#f3f5f7;--s0:#257de0;--s1:#f47230;--s2:#00b894;--act:#1757ac;--act-ink:#fff;--bad:#b3261e;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefef;--soft:#a6a6a6;--line:#404040;--fill:#232527;--s0:#338ced;--s1:#e76624;--s2:#00a888;--act:#84b9f3;--act-ink:#10202f;--bad:#ff9a90}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
+main,header,footer{max-width:820px;margin:0 auto;padding:0 20px}
+header{display:flex;justify-content:space-between;gap:16px;padding-top:20px;color:var(--soft);font-size:14px}
+a{color:var(--act);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--s0);outline-offset:3px}
+h1{font-size:clamp(24px,5vw,38px);line-height:1.2;letter-spacing:-.03em;margin:28px 0 12px;text-wrap:balance}
+h2{font-size:20px;line-height:1.3;margin:72px 0 12px}
+p{max-width:66ch;margin:0 0 16px}
+.soft{color:var(--soft)}
+#art{margin:28px 0 0;font-size:min(22px,calc((100vw - 40px)/33));line-height:1.12;white-space:pre;overflow:hidden;user-select:none}
+.log{background:var(--fill);padding:14px 16px;margin:0;min-height:8.6em;white-space:pre-wrap;font:inherit;font-size:14px;overflow-wrap:anywhere}
+.log .bad{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}
+button{font:inherit;font-weight:700;padding:10px 18px;border:2px solid var(--act);background:var(--act);color:var(--act-ink);cursor:pointer;min-height:46px}
+button:disabled{opacity:.45;cursor:default}
+dl{margin:0;border-top:1px solid var(--line)}
+dl div{display:grid;grid-template-columns:250px 1fr;gap:4px 24px;padding:16px 0;border-bottom:1px solid var(--line)}
+dt{font-weight:700}dd{margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:20px}
+caption{text-align:left;color:var(--soft);padding-bottom:8px}
+th{text-align:left;font-weight:400;padding:7px 16px 7px 0;vertical-align:top;width:220px}
+td{padding:7px 0}
+tr{border-top:1px solid var(--line)}
+.bar{display:flex;gap:8px;white-space:nowrap;line-height:1.5}
+.bar i{font-style:normal;letter-spacing:-.02em}
+.c0{color:var(--s0)}.c1{color:var(--s1)}.c2{color:var(--s2)}
+.stage{--ink:#efefef;--dim:#b4b8bd;--line:#3b4046;--s0:#338ced;--s1:#e76624;--s2:#00a888;--act:#fff;--act-ink:#12161b;background:#12161b;color:var(--ink);margin-top:88px;padding:72px 0}
+.stage.two{margin-top:0;padding-top:0}
+.in{max-width:1080px;margin:0 auto;padding:0 20px}
+.stage h2{font-size:clamp(26px,4.4vw,46px);line-height:1.15;letter-spacing:-.04em;margin:0 0 16px;max-width:22ch;text-wrap:balance}
+.stage.two h2{border-top:1px solid var(--line);padding-top:64px;max-width:none}
+.dim{color:var(--dim)}.small{font-size:14px}
+.lane{margin-top:36px}.who{margin:0;max-width:none}
+.num{font-size:clamp(44px,11vw,124px);font-weight:700;line-height:1.05;letter-spacing:-.07em;margin:4px 0 14px;max-width:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num.win{color:#6aabf1}
+.track{height:20px;background:#22282f}
+.track i{display:block;height:100%;width:100%;transform-origin:left}
+.slow{background:#7d858e}.fast{background:var(--s0);width:2.37%!important}
+.run i{animation:go linear both}.run .slow{animation-duration:4.64s}.run .fast{animation-duration:.11s}
+@keyframes go{from{transform:scaleX(0)}to{transform:none}}
+.stage .row{margin:36px 0 16px}
+.sys{display:grid;grid-template-columns:210px 1fr 190px;gap:8px 32px;align-items:center;padding:26px 0;border-top:1px solid var(--line)}
+#board{margin:32px 0 24px;border-bottom:1px solid var(--line)}
+.sys h3{font-size:22px;margin:0;letter-spacing:-.03em}
+.cells{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.cells i{height:44px;display:grid;place-items:center;font-style:normal;font-weight:700;color:#12161b}
+.cells .no{background:none;border:2px solid currentColor;color:var(--dim)}
+.cells .wait{border:1px dashed #69717a}
+.b0{background:var(--s0)}.b1{background:var(--s1)}.b2{background:var(--s2)}
+.sys p{margin:0}.big{font-size:30px;font-weight:700;letter-spacing:-.05em;line-height:1.2}
+summary{cursor:pointer;padding:12px 0;font-weight:700}
+.stage .in>.small{margin-top:24px}
+pre.cmd{background:var(--fill);padding:14px 16px;margin:0 0 16px;overflow-x:auto;font:inherit;font-size:14px}
+ul.plain{padding-left:20px;max-width:66ch}ul.plain li{margin-bottom:8px}
+.tr{color:var(--ink);font-size:18px;font-weight:700}
+footer{margin-top:72px;padding-top:20px;padding-bottom:40px;color:var(--soft);font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:600px){dl div{grid-template-columns:1fr}th{width:auto;display:block;padding-bottom:0}td{display:block;padding-top:2px}.sys{grid-template-columns:1fr;gap:12px}.stage{padding:56px 0;margin-top:64px}.cells i{height:30px}h2{margin-top:56px}}
+</style>
+</head>
+<body>
+<header><span>csyOS</span><span>early alpha</span></header>
+<main>
+<pre id="art" role="img" aria-label="The name csyOS above a small server, drawn with text characters"></pre>
+<h1>Your agent broke the machine. Undo it.</h1>
+<p>csyOS gives Claude Code and Codex a machine of their own. They get full control, and every request starts with a snapshot.</p>
+<div class="row"><button id="go" type="button">Let the agent break it</button><span class="soft">A simulation of the real commands.</span></div>
+<pre class="log" id="log" aria-live="polite"></pre>
+
+<h2>What the machine does for your agent</h2>
+<dl>
+<div><dt>csyos undo</dt><dd>Goes back to just before the last request, after a reboot. Your projects in /home stay as they are.</dd></div>
+<div><dt>csyos list</dt><dd>Shows each snapshot next to the request that came after it.</dd></div>
+<div><dt>csyos status</dt><dd>Shows what each agent uses. A session gets one CPU core and half of the RAM unless you change it.</dd></div>
+<div><dt>csyos keep web -- npm run dev</dt><dd>Keeps a job running after the session ends. Everything else the agent left behind is stopped.</dd></div>
+</dl>
+
+</main>
+<section class="stage" aria-labelledby="race-h">
+<div class="in">
+<h2 id="race-h">Same agent. Same job. The browser was already there.</h2>
+<p class="dim">The job: take a screenshot of a web page.</p>
+<div class="race" id="race">
+ <div class="lane"><p class="who">Before: the agent had to install a browser first</p><p class="num"><span data-sec="464">7 min 44 s</span></p><div class="track"><i class="slow"></i></div></div>
+ <div class="lane"><p class="who">Now: Chrome comes with csyOS</p><p class="num win"><span data-sec="11">11 s</span></p><div class="track"><i class="fast"></i></div></div>
+</div>
+<div class="row"><button id="replay" type="button">Run the race again</button><span class="dim">Plays 100 times faster than real time.</span></div>
+<p class="dim small">One run each, on csyOS. Installing Chrome during setup is not counted.</p>
+</div>
+</section>
+<section class="stage two" aria-labelledby="board-h">
+<div class="in">
+<h2 id="board-h">Ten real jobs. How many get done, and how fast?</h2>
+<p class="dim">Claude Code gets the same ten jobs on each system. A script checks every result, so the agent cannot grade itself.</p>
+<div id="board"></div>
+<details><summary>See all ten jobs</summary>
+<table id="bench"><caption>Seconds per job. Shorter is better.</caption><tbody></tbody></table></details>
+<p class="dim small">This run is from before Chrome was added. One run is not proof: we will publish at least three for each system, with equal RAM and CPU. We wrote the jobs, and they are in the repository for you to read and rerun.</p>
+</div>
+</section>
+<main>
+<h2>Before you trust it</h2>
+<ul class="plain">
+<li>It has run on one machine so far. Use a virtual machine you can lose.</li>
+<li>Agents have root, so they can delete snapshots too. Keep a backup outside the machine.</li>
+<li>Undo cannot take back a sent email, a git push or a change on another server.</li>
+<li>The machine can reach other devices on your network.</li>
+</ul>
+</main>
+<footer><p class="tr">Made in Türkiye <span role="img" aria-label="red heart and white heart">❤️🤍</span></p>csyOS is a set of scripts on top of Ubuntu Server 26.04. It is not affiliated with Canonical, Anthropic, OpenAI or T3.</footer>
+<script src="results.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+// --- art: each letter is built from itself ---
+const G = {
+ c:["11111111","11    11","11      ","11      ","11      ","11    11","11111111"],
+ s:["11111111","11      ","11      ","11111111","      11","      11","11111111"],
+ y:["11    11","11    11"," 11  11 ","  1111  ","   11   ","   11   ","   11   "],
+ O:[" 111111 ","11    11","11    11","11    11","11    11","11    11"," 111111 "]};
+const W = 54, name = ["c","s","y","O","S"], rows = [];
+for (let r = 0; r < 7; r++) rows.push(name.map(n => (G[n] || G.s)[r].replace(/1/g, n)).join("   "));
+const box = s => s;
+rows.unshift(""); rows.push("",
+ box(".--------------------------------------------------."),
+ box("| (o) (o)  [::::::::::::::::::::]   agent   ready  |"),
+ box("|--------------------------------------------------|"),
+ box("| (o) (o)  [::::::::::::::::::::]   undo    ready  |"),
+ box("'--------------------------------------------------'"),
+ box("   ||                                          ||"));
+const start = rows.map(r => r.padEnd(W).slice(0, W));
+const H = start.length, still = matchMedia("(prefers-reduced-motion: reduce)");
+// Letters fall down their column and pile up. Every frame is kept, so undo is the film played backwards.
+function film() {
+  const parts = [];
+  start.forEach((l, y) => [...l].forEach((ch, x) => { if (ch !== " ") parts.push({ ch, x, y, v: 0, wait: Math.random() * 14 + (H - y) * .5 }); }));
+  parts.sort((a, b) => b.y - a.y);
+  const frames = [start.join("\n")];
+  for (let f = 0; f < 70; f++) {
+    const g = Array.from({ length: H }, () => Array(W).fill(" "));
+    for (const p of parts) {
+      if (f > p.wait) {
+        p.v = Math.min(p.v + .12, 1.4); let ny = Math.min(H - 1, Math.round(p.y + p.v));
+        if (Math.random() < .3) p.x = Math.max(0, Math.min(W - 1, p.x + (Math.random() < .5 ? -1 : 1)));
+        while (ny > p.y && g[ny][p.x] !== " ") ny--;
+        p.y = Math.max(ny, p.y);
+      }
+      let y = Math.min(H - 1, Math.round(p.y)); while (y > 0 && g[y][p.x] !== " ") y--;
+      if (g[y][p.x] === " ") g[y][p.x] = p.ch;
+    }
+    frames.push(g.map(r => r.join("")).join("\n"));
+  }
+  return frames;
+}
+const art = $("art"), log = $("log"), go = $("go");
+art.textContent = start.join("\n");
+const play = (fr, ms) => new Promise(done => {
+  if (still.matches) { art.textContent = fr[fr.length - 1]; return done(); }
+  let i = 0; const t = setInterval(() => { art.textContent = fr[i++]; if (i >= fr.length) { clearInterval(t); done(); } }, ms);
+});
+const line = (t, bad) => { const s = document.createElement("span"); s.textContent = t + "\n"; if (bad) s.className = "bad"; log.append(s); };
+const first = () => { log.textContent = ""; line("$ csyos list"); line("oto-20261226-175410   remove git and clean up the packages"); };
+let frames = null; first();
+go.addEventListener("click", async () => {
+  go.disabled = true;
+  if (!frames) {
+    first(); frames = film(); await play(frames, 28);
+    line("$ git --version"); line("git: command not found", true); go.textContent = "Undo";
+  } else {
+    line("$ csyos undo && sudo reboot"); await play([...frames].reverse(), 18);
+    line("$ git --version"); line("git is back, and your projects never left."); frames = null; go.textContent = "Break it again";
+  }
+  go.disabled = false; go.focus({ preventScroll: true });
+});
+// --- text bars ---
+const bar = (sec, max, k, label) => {
+  const d = document.createElement("div"); d.className = "bar";
+  const wide = innerWidth > 600 ? 40 : 22, i = document.createElement("i"); i.className = "c" + k; i.ariaHidden = "true";
+  i.textContent = "#".repeat(Math.max(1, Math.round(sec / max * wide)));
+  d.append(i, `${sec}${label ? " " + label : ""}`); return d;
+};
+const row = (tb, head, cells) => { const tr = tb.insertRow(), th = document.createElement("th"); th.scope = "row"; th.textContent = head; tr.append(th); tr.insertCell().append(...cells); };
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const time = n => n < 60 ? `${n} s` : `${Math.floor(n / 60)} min ${n % 60} s`;
+function draw() {
+  const R = window.CSYOS_RESULTS, on = R.systems.map((s, k) => ({ ...s, k })).filter(s => s.seconds);
+  const board = $("board"), b = $("bench").tBodies[0]; board.textContent = b.textContent = "";
+  R.systems.forEach((s, k) => {
+    const d = el("div", "sys"), cells = el("div", "cells"), out = el("div");
+    cells.setAttribute("role", "img");
+    cells.ariaLabel = s.seconds ? `${s.passed.filter(Boolean).length} of ${R.tasks.length} jobs done` : "not measured yet";
+    R.tasks.forEach((t, i) => { const c = !s.seconds ? el("i", "wait") : s.passed[i] ? el("i", "b" + k, "\u2713") : el("i", "no", "\u00d7"); c.title = t; cells.append(c); });
+    if (s.seconds) out.append(el("p", "big", `${s.passed.filter(Boolean).length} of ${R.tasks.length}`), el("p", "dim small", `${time(s.total)} in total`), el("p", "dim small", s.note));
+    else out.append(el("p", "dim", "Not measured yet"));
+    d.append(el("h3", "", s.name), cells, out); board.append(d);
+  });
+  const max = Math.max(...on.flatMap(s => s.seconds));
+  R.tasks.forEach((t, i) => row(b, t, on.map(s => bar(s.seconds[i], max, s.k, on.length > 1 ? s.name : ""))));
+}
+// --- race: 100x real time ---
+const race = $("race"), nums = [...race.querySelectorAll("[data-sec]")]; let raf = 0;
+function run() {
+  if (still.matches) return;
+  cancelAnimationFrame(raf); race.classList.remove("run"); void race.offsetWidth; race.classList.add("run");
+  const t0 = performance.now(), tick = t => {
+    const now = Math.max(0, (t - t0) / 10); let more = false;
+    for (const n of nums) { const top = +n.dataset.sec; n.textContent = time(Math.min(top, Math.floor(now))); more ||= now < top; }
+    if (more) raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+$("replay").addEventListener("click", run);
+new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); run(); } }, { threshold: .5 }).observe(race);
+draw(); let w = innerWidth > 600; addEventListener("resize", () => { if (w !== innerWidth > 600) { w = !w; draw(); } });
+})();
+</script>
+</body>
+</html>

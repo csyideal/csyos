@@ -1,0 +1,37 @@
+#!/bin/bash
+# csyos: English front end for `geri` (snapshots) and `ajan` (agent sessions).
+set -euo pipefail
+usage() {
+  cat >&2 <<'S'
+Usage:
+  csyos undo                    go back to just before the last agent request
+  csyos list                    show snapshots and the request behind each one
+  csyos save NAME               take a snapshot
+  csyos restore NAME            go back to a snapshot
+  csyos delete NAME             delete a snapshot
+  csyos status                  running agents: CPU, RAM, processes, time
+  csyos stop NAME               stop an agent session or a kept job
+  csyos keep NAME -- COMMAND    run a job that outlives the agent session
+  csyos logs NAME               output of a kept job
+undo and restore take effect after: sudo reboot
+S
+  exit 2
+}
+cmd=${1:-}; [ $# = 0 ] || shift
+case "$cmd" in
+  undo|list|status) [ $# = 0 ] || usage ;;
+  save|restore|delete|stop|logs) [ $# = 1 ] || usage ;;
+  keep) [ $# -ge 3 ] && [ "$2" = "--" ] || usage ;;
+  *) usage ;;
+esac
+case "$cmd" in
+  undo) exec sudo geri son ;;
+  list) exec sudo geri liste ;;
+  save) exec sudo geri kaydet "$1" ;;
+  restore) exec sudo geri don "$1" ;;
+  delete) exec sudo geri sil "$1" ;;
+  status) exec ajan durum ;;
+  stop) exec ajan durdur "$1" ;;
+  keep) exec ajan acik "$@" ;;
+  logs) exec ajan gunluk "$1" ;;
+esac

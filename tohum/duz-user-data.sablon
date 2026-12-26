@@ -1,0 +1,19 @@
+#cloud-config
+# Karsilastirma icin duz Ubuntu Server. DISKI SILER: yalniz bos bir test VM'sinde kullan.
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard: {layout: tr}
+  timezone: Europe/Istanbul
+  source: {id: ubuntu-server}
+  identity: {hostname: duz-ubuntu, realname: Ajan, username: ajan, password: "@PAROLA_OZETI@"}
+  ssh:
+    install-server: true
+    allow-pw: false
+    authorized-keys: ["@SSH_ANAHTARI@"]
+  packages: [qemu-guest-agent, curl]
+  early-commands:
+    - mkdir -p /run/tohum && mount -o ro LABEL=CIDATA /run/tohum
+    - bash /run/tohum/on-kontrol.sh
+  storage: {layout: {name: direct}}
+  shutdown: poweroff

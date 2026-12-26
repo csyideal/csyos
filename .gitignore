@@ -1,0 +1,6 @@
+.DS_Store
+*.pub
+*.iso
+*.log
+sonuc-*.json
+__pycache__/

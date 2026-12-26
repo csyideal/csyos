@@ -1,0 +1,5 @@
+#!/bin/bash
+# claude ve codex adlariyla cagrilir; gercegini sinirli oturumda calistirir.
+ad=$(basename "$0"); gercek="$HOME/.local/bin/$ad"
+[ -x "$gercek" ] || { echo "$ad kurulu degil: $gercek" >&2; exit 127; }
+exec /usr/local/bin/ajan calistir "$ad" -- "$gercek" "$@"

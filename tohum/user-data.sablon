@@ -1,0 +1,34 @@
+#cloud-config
+# Ajan OS deney 1. DISKI SILER: yalniz bos bir test VM'sinde kullan.
+# kur.sh @...@ alanlarini doldurur.
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard: {layout: tr}
+  timezone: Europe/Istanbul
+  source: {id: ubuntu-server}
+  identity:
+    hostname: ajan-os
+    realname: Ajan
+    username: ajan
+    password: "@PAROLA_OZETI@"
+  ssh:
+    install-server: true
+    allow-pw: false
+    authorized-keys: ["@SSH_ANAHTARI@"]
+  packages: [btrfs-progs, qemu-guest-agent, git, curl]
+  early-commands:
+    # Fiziksel makinede ya da dolu diskte kurulumu durdur.
+    - mkdir -p /run/tohum && mount -o ro LABEL=CIDATA /run/tohum
+    - bash /run/tohum/on-kontrol.sh
+  storage:
+    swap: {size: 0}
+    config:
+      - {id: disk0, type: disk, match: {size: largest}, ptable: gpt, wipe: superblock-recursive, preserve: false, grub_device: true}
+      - {id: bios, type: partition, device: disk0, size: 1M, flag: bios_grub, preserve: false}
+      - {id: kok, type: partition, device: disk0, size: -1, preserve: false}
+      - {id: kok-fs, type: format, fstype: btrfs, volume: kok, preserve: false}
+      - {id: kok-bagla, type: mount, path: /, device: kok-fs}
+  late-commands:
+    - bash /run/tohum/btrfs-duzen.sh
+  shutdown: poweroff
