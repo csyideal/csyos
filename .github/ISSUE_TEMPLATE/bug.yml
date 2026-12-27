@@ -1,0 +1,30 @@
+name: Something broke
+description: Tell us what happened on your server or VM
+body:
+  - type: markdown
+    attributes:
+      value: "This page is public. Remove IP addresses, names and keys. For a security problem, see SECURITY.md."
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: csyOS version
+      description: "On the VM: csyos version. During the install: bash csyos.run --version"
+    validations:
+      required: true
+  - type: input
+    id: proxmox
+    attributes:
+      label: Proxmox version
+      description: "On the server: pveversion"
+  - type: textarea
+    id: log
+    attributes:
+      label: Output or log
+      description: "If installing the agents failed: journalctl -u csyos-setup"
+      render: text

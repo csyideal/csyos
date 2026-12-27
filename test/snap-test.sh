@@ -21,6 +21,7 @@ r restore clean >/dev/null
 [ "$(cat "$t/u/@home/p")" = new ]; ok "the project stayed"
 [ "$(cat "$t"/u/@broken-*/s)" = broken ]; ok "the broken system is kept"
 if r save clean 2>/dev/null; then exit 1; fi; ok "a used name is refused"
+if r save auto-20990101-000000 2>/dev/null; then exit 1; fi; ok "a name for automatic snapshots is refused"
 if r delete ../@home 2>/dev/null; then exit 1; fi; [ -d "$t/u/@home" ]; ok "a bad name is refused"
 if r restore none 2>/dev/null; then exit 1; fi; ok "a missing snapshot is refused"
 r delete clean >/dev/null; [ -z "$(r list)" ]; ok "delete"
@@ -44,5 +45,7 @@ l=$(r list); grep -q "remove the git package" <<<"$l"; ok "the list shows the re
 printf '%s' '{"prompt":"second job"}' | CSYOS_AUTO_INTERVAL=99 bash "$g" --root "$t/u" auto --prompt
 l=$(r list); grep -q "remove the git package + second job" <<<"$l"; ok "a close request joins the same note"
 sleep 1; printf 'bad json' | CSYOS_AUTO_INTERVAL=0 bash "$g" --root "$t/u" auto --prompt; ok "bad input does not stop the snapshot"
+l=$(r list); sleep 1; o=$(printf '%s' '{"prompt":"test"}' | CSYOS_SNAP_TEST=1 CSYOS_AUTO_INTERVAL=0 bash "$g" --root "$t/u" auto --prompt)
+[[ "$o" == auto-*test ]] && [ "$(r list)" = "$l" ]; ok "the test of an update leaves no snapshot"
 echo damaged > "$t/u/@/s"; r undo >/dev/null
 [ "$(cat "$t/u/@/s")" = healthy ]; ok "undo went back to the newest snapshot"

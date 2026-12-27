@@ -16,7 +16,8 @@ csyos undo
 sudo reboot
 ```
 
-The system is as it was before that request. Your projects in `/home` are not touched.
+The system is as it was before that request. There is at most one new snapshot every 10 seconds. Requests
+in between share it, and undo takes them back together. Your projects in `/home` are not touched.
 
 **Do not use csyOS** as your own desktop, on a machine with data you care about, or as your
 only protection against an agent. It is a virtual machine for Claude Code and Codex, and
@@ -30,24 +31,43 @@ Codex is the only one who lives on the VM.
 ## Install
 
 You need a [Proxmox VE](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview)
-server and your **public** SSH key. Copy the key to the server. There, as root:
+server and your **public** SSH key. Copy the key to the server:
+
+```sh
+scp ~/.ssh/id_ed25519.pub root@PROXMOX_SERVER:key.pub
+```
+
+Then, on the server, as root:
 
 ```sh
 curl -fLO https://github.com/csyideal/csyos/releases/latest/download/csyos.run
 bash csyos.run key.pub
 ```
 
-It asks for a new console password and does the rest: it downloads Ubuntu if it is not there, creates the
-VM, installs Ubuntu, the agents and the tools, and tests itself. At the end it prints the address:
+It asks for a new password for the user `agent`, which you need only on the VM console. Then it does the rest:
+it downloads Ubuntu if it is not there, creates the VM, installs Ubuntu, the agents and the tools, and tests
+itself. Plan about half an hour, plus the 2.9 GB download. At the end it prints the address:
 
 ```sh
 ssh agent@ADDRESS
 ```
 
-Sign in to `claude` or `codex` and give it work. If the terminal closes during the install, nothing is
-lost: `bash csyos.run finish VM_ID` goes on.
+Start `claude` or `codex` there, sign in and give it work.
+
+If the terminal closes during the install, nothing is lost. Find the number of the VM with `qm list` and go on
+with `bash csyos.run finish VM_ID`.
+
+### What it expects and what it changes on the server
+
+- It expects the network bridge `vmbr0` with DHCP, ISO images in `/var/lib/vz/template/iso` (the storage `local`)
+  and the storage `local-lvm` for the disk. Another storage for the disk: `bash csyos.run key.pub STORAGE`.
+- It creates one VM with the next free number. The Ubuntu ISO stays on the server for the next install. The ISO with
+  the settings of the VM and the files in `/var/lib/csyos-boot/VM_ID` are removed during the install.
+- You can read it before you run it. This repository holds the source; `bash build.sh` makes the same kind of file.
 
 ## Update
+
+On the VM:
 
 ```sh
 csyos update
@@ -57,23 +77,27 @@ You do not install the VM again. The update takes a snapshot first, renews the c
 Your projects, your sign-ins and `/etc/csyos.conf` stay. If a test fails, it prints the command that goes
 back. Without internet: `csyos update csyos.run`.
 
+[CHANGELOG.md](CHANGELOG.md) shows what is new. Before version 1.0 an update can change how a command works.
+
 It updates csyOS only. Ubuntu, Claude Code and Codex have their own updates.
 
 ## What changes on the VM
 
 - **It makes a new VM.** It does not change your other VMs. The default is 4 cores (limited to
-  the work of 2), 4 GB of RAM and a 40 GB disk. To change it: `RAM=8192 DISK=64 KEYBOARD=de TIMEZONE=Europe/Berlin bash csyos.run key.pub`
+  the work of 2), 4 GB of RAM and a 40 GB disk. RAM is in MB and DISK in GB. To change it: `RAM=8192 DISK=64 KEYBOARD=de TIMEZONE=Europe/Berlin bash csyos.run key.pub`
 - **The agent is root** whenever it wants to be. It never waits for a password.
 - **It saves the system before each request,** at most once every 10 seconds. The newest 20
   automatic snapshots stay. Snapshots that you make yourself stay until you delete them.
 - **It limits each agent session** to one CPU core and half of the RAM. Change it in
-  `/etc/csyos.conf`.
+  `/etc/csyos.conf` (`SESSION_CPU`, `SESSION_RAM`); it counts from the next session on.
 - **It cleans up.** When a session ends, the processes it left behind are stopped.
 - **It installs the usual tools:** Chrome, Node, Python, git, gh, ripgrep and compilers.
 
 Under all of this is the official Ubuntu Server 26.04 image.
 
 ## Commands
+
+Run these on the VM, as the user `agent`.
 
 | Command | What it does |
 |---|---|
@@ -89,6 +113,20 @@ Under all of this is the official Ubuntu Server 26.04 image.
 | `csyos update` | Get the newest csyOS. |
 | `csyos version` | Show the version. |
 
+## Clean up and remove
+
+After an undo, the broken system stays on the disk as `@broken-DATE`, so that you can still look at it. It takes
+space until you delete it. On the VM, after the restart:
+
+```sh
+sudo mount -o subvolid=5 /dev/sda2 /mnt
+ls /mnt
+sudo btrfs subvolume delete /mnt/@broken-DATE
+sudo umount /mnt
+```
+
+To remove csyOS, delete the VM in Proxmox. Its projects in `/home` go with it.
+
 ## What we know so far
 
 As of 2026-12-26, this worked on one VM: the install, the self-tests, going back after the system was
@@ -103,7 +141,7 @@ and on the new VM with the download from GitHub (0.1.0 over 0.1.0).
 Nobody has tried yet: other machines, going back after a kernel update, and the rescue from an Ubuntu ISO.
 
 The VM can get a new IP address when it restarts. We saw this on our network and do not know why yet.
-Give it a fixed address in your router.
+Give it a fixed address in your router; the MAC address is on the VM's hardware page in Proxmox.
 
 It cannot run on UEFI virtual machines or ARM processors.
 
@@ -159,10 +197,16 @@ only in a test VM, because the agent works without asking.
 | `test/` | Tests that run without a VM |
 | `docs/` | The website and [developer notes](docs/development.md) |
 
+## Help and security
+
+Something broke? [Open an issue](https://github.com/csyideal/csyos/issues/new/choose). Found a security problem?
+Please do not open an issue; [SECURITY.md](SECURITY.md) says how to report it. To send a change, read
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 The csyOS code is under the [MIT license](LICENSE). The installer downloads Ubuntu, Claude Code,
-Codex and Chrome from their official sources, each with its own license. None of those companies,
-nor Proxmox, is behind this project.
+Codex and Chrome from their official sources, each with its own license. csyOS is an independent project. It is not
+affiliated with Canonical, Anthropic, OpenAI, Google or Proxmox.
 
 A [CSY Systems](https://csysystems.com.tr) product. Made in Türkiye ❤️🤍

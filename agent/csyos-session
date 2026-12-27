@@ -20,7 +20,7 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ] && [ -d "/run/user/$(id -u)" ]; then XDG_RUNTIM
 
 # Default limits; /etc/csyos.conf can change them.
 SESSION_CPU=100% SESSION_RAM=50%
-[ ! -r /etc/csyos.conf ] || . /etc/csyos.conf
+conf=${CSYOS_CONF:-/etc/csyos.conf}; [ ! -r "$conf" ] || . "$conf"
 limits=(-p "CPUQuota=$SESSION_CPU" -p "MemoryMax=$SESSION_RAM" -p TasksMax=2000 -p TimeoutStopSec=10)
 
 check_name() { [[ "${1:-}" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || die "a name can hold only letters, digits, - and _"; }

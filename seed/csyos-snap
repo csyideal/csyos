@@ -40,6 +40,7 @@ remove() {
 
 case "$cmd" in
   save)
+    [[ "$name" != auto-* ]] || die "names that start with auto- are for automatic snapshots"
     [ ! -e "$top/@snapshots/$name" ] || die "'$name' already exists"
     sync
     btrfs subvolume snapshot -r "$top/@" "$top/@snapshots/$name" >/dev/null
@@ -61,8 +62,10 @@ case "$cmd" in
     auto="auto-$(date +%Y%m%d-%H%M%S)"
     [ ! -e "$top/@snapshots/$auto" ] || exit 0
     btrfs subvolume snapshot -r "$top/@" "$top/@snapshots/$auto" >/dev/null
-    echo "$now" > "$last"
     [ -z "$text" ] || (umask 077; printf '%s' "$text" > "$notes/$auto")
+    # The test of an update: show the snapshot and remove it in the same turn, so that no real request can join it.
+    if [ -n "${CSYOS_SNAP_TEST:-}" ]; then show "$auto"; remove "$auto"; exit 0; fi
+    echo "$now" > "$last"
     # Only old automatic snapshots are deleted, never the ones made by hand.
     autos | tail -n +$((AUTO_KEEP + 1)) | while read -r old; do remove "$old"; done ;;
   list) ls -1 "$top/@snapshots" | while read -r s; do show "$s"; done ;;
@@ -79,8 +82,15 @@ case "$cmd" in
     # Prepare the new copy first. If that fails, the running system has not changed.
     stamp=$(date +%Y%m%d-%H%M%S); next="$top/@next-$stamp"; broken="$top/@broken-$stamp"
     btrfs subvolume snapshot "$top/@snapshots/$name" "$next" >/dev/null
-    mv "$top/@" "$broken"
-    if ! mv "$next" "$top/@"; then mv "$broken" "$top/@"; die "could not go back; the old system is still in place"; fi
+    # One step: there is an @ at every moment, even if this is stopped halfway.
+    if mv --exchange --no-target-directory "$next" "$top/@" 2>/dev/null; then
+      mv "$next" "$broken"
+    elif [ $rescue = 0 ]; then
+      btrfs subvolume delete "$next" >/dev/null || true; die "could not go back; the old system is still in place"
+    else # a rescue system with an older mv; nothing runs from @ there
+      mv "$top/@" "$broken"
+      if ! mv "$next" "$top/@"; then mv "$broken" "$top/@"; die "could not go back; the old system is still in place"; fi
+    fi
     sync
     echo "Ready: '$name'. The broken system is kept as ${broken##*/}. To finish: sudo reboot" ;;
 esac

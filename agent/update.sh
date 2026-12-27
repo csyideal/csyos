@@ -9,10 +9,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 
-sudo install -m 755 "$here/../seed/csyos-snap" "$here/../seed/csyos-selftest" /usr/local/sbin/
 command -v jq >/dev/null || die "jq is missing; run install-agents.sh first"
+# The snapshot comes first, with the tool that is already here: a bad update cannot take the way back with it.
 before="before-update-$(date +%Y%m%d-%H%M%S)"; sudo csyos-snap save "$before"
 trap '[ $? = 0 ] || echo "The update did not finish. To go back: csyos restore $before && sudo reboot" >&2' EXIT
+sudo install -m 755 "$here/../seed/csyos-snap" "$here/../seed/csyos-selftest" /usr/local/sbin/
 
 # A browser that is ready: in the first benchmark the agent spent minutes installing one.
 if ! command -v google-chrome >/dev/null; then
@@ -42,6 +43,12 @@ sudo install -m 755 "$here/csyos" /usr/local/bin/csyos
 for k in claude codex; do sudo install -m 755 "$here/wrapper" "/usr/local/lib/csyos/bin/$k"; sudo ln -sfn "/usr/local/lib/csyos/bin/$k" "/usr/local/bin/$k"; done # the link is for plain shells
 sudo install -m 644 "$here/etc/claude-managed-settings.json" /etc/claude-code/managed-settings.json
 sudo install -m 644 "$here/etc/codex-hooks.json" /etc/codex/hooks.json
+# Codex reads its note from /home, which has no snapshots. Renew it only if nobody changed it since the last update.
+mkdir -p "$HOME/.codex"; note="$HOME/.codex/AGENTS.md"
+shipped=/usr/local/lib/csyos/MACHINE.md # our own text from the last update
+if [ ! -e "$note" ] || cmp -s "$note" "$shipped"; then cp "$here/etc/MACHINE.md" "$note"
+elif ! cmp -s "$note" "$here/etc/MACHINE.md"; then echo "You changed $note, so it stays. The new text is in /etc/claude-code/CLAUDE.md"; fi
+sudo install -m 644 "$here/etc/MACHINE.md" "$shipped"
 sudo install -m 644 "$here/etc/MACHINE.md" /etc/claude-code/CLAUDE.md
 # In tmux the mouse wheel scrolls back instead of typing arrow keys.
 [ -e /etc/tmux.conf ] || printf 'set -g mouse on\nset -g history-limit 50000\n' | sudo tee /etc/tmux.conf >/dev/null
@@ -49,11 +56,6 @@ sudo install -m 644 "$here/etc/MACHINE.md" /etc/claude-code/CLAUDE.md
 # All agents together: half of the cores, at least one.
 total=$(( $(nproc) * 50 )); [ $total -ge 100 ] || total=100
 sed "s/@TOTAL_CPU@/$total%/" "$here/etc/csyos.slice" | sudo tee /etc/systemd/user/csyos.slice >/dev/null
-# Renew our own note for Codex; leave a note that the user wrote.
-mkdir -p "$HOME/.codex"
-if [ ! -e "$HOME/.codex/AGENTS.md" ] || head -n1 "$HOME/.codex/AGENTS.md" | grep -q '^# This machine is for agents$'; then
-  cp "$here/etc/MACHINE.md" "$HOME/.codex/AGENTS.md"
-fi
 
 # Typing claude or codex starts the limited version (in login shells and in tmux).
 line='[ ! -d /usr/local/lib/csyos/bin ] || PATH="/usr/local/lib/csyos/bin:$PATH" # csyos'
@@ -67,6 +69,7 @@ systemctl --user daemon-reload
 
 echo "== tests"
 s=0
+export CSYOS_CONF="$here/etc/csyos.conf" # the tests expect the default limits, not the ones that the user chose
 check() { if eval "$2"; then echo "PASS  $1"; else echo "FAIL  $1"; s=1; fi; }
 csyos-session run check -- bash -c 'setsid sleep 98761 & sudo -n setsid sleep 98762 & sleep 1' 2>/dev/null || true
 sleep 1
@@ -84,9 +87,12 @@ csyos stop check >/dev/null
 check "a kept job stops" '! systemctl --user is-active -q csyos-keep-check.service'
 k=0; csyos-session run check -- python3 -c 'b=bytearray(int(open("/proc/meminfo").readline().split()[1])*1024*6//10); [b.__setitem__(i,1) for i in range(0,len(b),4096)]' >/dev/null 2>&1 || k=$?
 check "a job over the RAM limit is stopped" '[ $k != 0 ]'
-sleep 11; echo '{"prompt":"install check"}' | sudo csyos-snap auto --prompt
-snapshots=$(csyos list)
-check "a snapshot shows its request" 'grep -q "install check" <<<"$snapshots"'
+shown=""
+for _ in 1 2 3; do # empty: a real request took a snapshot in the same second
+  sleep 1; shown=$(echo '{"prompt":"install check"}' | sudo env CSYOS_AUTO_INTERVAL=0 CSYOS_SNAP_TEST=1 csyos-snap auto --prompt)
+  [ -z "$shown" ] || break
+done
+check "a snapshot shows its request" '[[ "$shown" == auto-*"install check" ]]'
 page=$(mktemp -d); echo '<h1>agent</h1>' > "$page/a.html"
 timeout 60 google-chrome --headless --window-size=800,600 --screenshot="$page/a.png" "file://$page/a.html" >/dev/null 2>&1 || true
 check "the browser takes a screenshot" '[ -s "$page/a.png" ]'

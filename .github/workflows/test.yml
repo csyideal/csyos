@@ -1,0 +1,14 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: for f in *.sh agent/*.sh agent/csyos agent/csyos-session agent/wrapper seed/*.sh seed/csyos-snap seed/csyos-selftest test/*.sh; do bash -n "$f" || exit 1; done
+      - run: for t in test/*.sh; do echo "== $t"; bash "$t" || exit 1; done
+      - run: python3 test/bench-test.py
+      - run: bash build.sh && bash dist/csyos.run --version

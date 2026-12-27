@@ -4,7 +4,7 @@
 
 The install puts the system on Btrfs in three subvolumes: `@` (the system), `@home` (`/home`) and
 `@snapshots`. A snapshot is a read-only copy of `@`. To go back, `csyos-snap` makes a new copy of the
-snapshot, renames `@` to `@broken-DATE`, and puts the copy in its place. The next boot starts from it.
+snapshot, swaps it with `@` in one step, and renames the old system to `@broken-DATE`. The next boot starts from it.
 
 - `@broken-*` systems are not deleted by themselves and take space.
 - If the VM does not start at all, boot an Ubuntu ISO and use `csyos-snap --root` (the command is at the
@@ -18,7 +18,7 @@ snapshot, renames `@` to `@broken-DATE`, and puts the copy in its place. The nex
 updates a csyOS VM. `csyos update` downloads `csyos.run` from the newest GitHub release and installs it if its
 version is higher.
 
-For a release: raise `VERSION`, run the tests, commit, build, then
+For a release: raise `VERSION`, write it in `CHANGELOG.md`, run the tests, commit, build, then
 `gh release create vX.Y.Z dist/csyos.run`. The checksum inside the file finds a damaged download. It does not
 prove who made the file; that rests on GitHub and HTTPS.
 
