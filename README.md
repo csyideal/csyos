@@ -138,7 +138,11 @@ install at the first start took 16 min there and 12 min 21 s on the first VM. Th
 and 33 of 35 machine checks. `csyos update` worked on the first VM with a local package,
 and on the new VM with the download from GitHub (0.1.0 over 0.1.0).
 
-Nobody has tried yet: other machines, going back after a kernel update, and the rescue from an Ubuntu ISO.
+The same day, 0.1.1 made another new VM on that server. The agent install took 10 min 38 s. The VM passed its
+self-tests and 33 of 35 machine checks, and came back after it was broken on purpose (11 s again). An update from
+0.1.0 to 0.1.1 with a local package worked too.
+
+Nobody has tried yet: other machines, `csyos.run finish` in a new terminal on a real server (it passes with a fake one), going back after a kernel update, and the rescue from an Ubuntu ISO.
 
 The VM can get a new IP address when it restarts. We saw this on our network and do not know why yet.
 Give it a fixed address in your router; the MAC address is on the VM's hardware page in Proxmox.

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1 (not released yet)
+## 0.1.1 (2026-12-27)
 
 A security and code review found these problems in 0.1.0.
 
