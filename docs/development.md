@@ -16,7 +16,7 @@ snapshot, renames `@` to `@broken-DATE`, and puts the copy in its place. The nex
 
 `bash build.sh` packs the files in the Git index into `dist/csyos.run`. The same file installs on Proxmox and
 updates a csyOS VM. `csyos update` downloads `csyos.run` from the newest GitHub release and installs it if its
-version is higher. While the repository is private, that works only on a VM that is signed in with `gh`.
+version is higher.
 
 For a release: raise `VERSION`, run the tests, commit, build, then
 `gh release create vX.Y.Z dist/csyos.run`. The checksum inside the file finds a damaged download. It does not

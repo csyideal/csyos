@@ -17,5 +17,5 @@ window.CSYOS_CHECK = {
     { name: "csyOS", color: 0, passed: "11111111111111111100111111111111111" }
   ]
 };
-// The address of the public repository. Empty: the page says that the code is not public yet.
-window.CSYOS_REPO = "";
+// The address of the public repository.
+window.CSYOS_REPO = "https://github.com/csyideal/csyos";

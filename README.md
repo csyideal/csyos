@@ -1,7 +1,7 @@
 <img src="docs/header.svg" alt="csyOS: the undo button for AI agents" width="100%">
 
 > [!WARNING]
-> Early alpha. It has run on one virtual machine. Use it only on a machine you can lose.
+> Early alpha. It has run on one server so far. Use it only on a machine you can lose.
 
 ## Agents break things. Let them.
 
@@ -30,9 +30,10 @@ Codex is the only one who lives on the VM.
 ## Install
 
 You need a [Proxmox VE](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview)
-server and your **public** SSH key. Copy `csyos.run` and the key to the server. There, as root:
+server and your **public** SSH key. Copy the key to the server. There, as root:
 
 ```sh
+curl -fLO https://github.com/csyideal/csyos/releases/latest/download/csyos.run
 bash csyos.run key.pub
 ```
 
