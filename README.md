@@ -164,4 +164,4 @@ The csyOS code is under the [MIT license](LICENSE). The installer downloads Ubun
 Codex and Chrome from their official sources, each with its own license. None of those companies,
 nor Proxmox, is behind this project.
 
-Made in Türkiye ❤️🤍
+A [CSY Systems](https://csysystems.com.tr) product. Made in Türkiye ❤️🤍

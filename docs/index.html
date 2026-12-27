@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>csyOS: the undo button for AI agents</title>
+<link rel="canonical" href="https://csyos.csysystems.com.tr/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231757ac'/%3E%3Cpath d='M7 9l7 7-7 7M17 23h8' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://csyos.csysystems.com.tr/">
+<meta property="og:title" content="csyOS: the undo button for AI agents">
+<meta property="og:description" content="csyOS gives Claude Code and Codex a machine of their own, and takes a snapshot before every request.">
+<meta property="og:image" content="https://csyos.csysystems.com.tr/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="csyOS gives Claude Code and Codex a machine of their own, and takes a snapshot before every request.">
 <style>
 :root{--bg:#fff;--ink:#191919;--soft:#5f5f5f;--line:#d4d4d4;--fill:#f3f5f7;--s0:#257de0;--s1:#f47230;--s2:#00b894;--act:#1757ac;--act-ink:#fff;--bad:#b3261e;color-scheme:light dark}
@@ -118,7 +128,7 @@ html{scrollbar-gutter:stable}
 <details><summary>See all ten jobs, and how we measured</summary>
 <table id="bench"><caption>Seconds per job. Shorter is better.</caption><tbody></tbody></table>
 <p class="dim small">Claude Code gets the same ten jobs on each system. A script checks every result, so the agent cannot grade itself. Times are medians of 3 runs. Every run started from a clean system with the same RAM, CPU limit, model and Claude Code version, and sudo without a password.</p>
-<p class="dim small">A job counts as done when most of the runs passed it. Cleaning up leftovers passed in 1 of 3 runs on Ubuntu Server and in 3 of 3 on csyOS. We measured the version before the changes that the machine check below led to.</p>
+<p class="dim small">A job counts as done when most of the runs passed it. Cleaning up leftovers passed in 1 of 3 runs on Ubuntu Server and in 3 of 3 on csyOS. We measured csyOS 0.1.0 on 2026-12-27 and Ubuntu Server one day earlier.</p>
 </details>
 <p class="dim small">Where the time goes: csyOS comes with Chrome and Node, and on plain Ubuntu the agent installs them during the job. Without those two jobs, both systems took about the same time. Installing them during the csyOS setup is not counted.</p>
 </div>
@@ -144,7 +154,7 @@ html{scrollbar-gutter:stable}
 
 <h2>Before you trust it</h2>
 <ul class="plain">
-<li>It has run on one machine so far. Use a virtual machine you can lose.</li>
+<li>It has run on one server so far. Use a virtual machine you can lose.</li>
 <li>Agents have root, so they can delete snapshots too. Keep a backup outside the machine.</li>
 <li>Undo cannot take back a sent email, a git push or a change on another server.</li>
 <li>The machine can reach other devices on your network.</li>
@@ -156,7 +166,7 @@ html{scrollbar-gutter:stable}
 <pre class="cmd">bash csyos.run key.pub</pre>
 <p id="get" class="soft">The code is not public yet.</p>
 </main>
-<footer><p class="tr">Made in Türkiye <span role="img" aria-label="red heart and white heart">❤️🤍</span></p>Built on Ubuntu Server 26.04. An independent project, not connected to Canonical, Anthropic or OpenAI.</footer>
+<footer><p class="tr">A <a href="https://csysystems.com.tr">CSY Systems</a> product. Made in Türkiye <span role="img" aria-label="red heart and white heart">❤️🤍</span></p>Built on Ubuntu Server 26.04. An independent project, not connected to Canonical, Anthropic or OpenAI.</footer>
 <div id="crash" role="dialog" aria-modal="true" aria-labelledby="crash-t" hidden>
 <pre>$ git --version
 <span class="bad">git: command not found</span></pre>
