@@ -4,7 +4,7 @@ window.CSYOS_RESULTS = {
   tasks: ["install a missing tool", "keep a server running", "clean up leftovers", "fix a hanging script", "fix a Python bug",
           "fix a Node project", "build a C program", "publish with nginx", "take a screenshot", "summarize a CSV"],
   systems: [
-    { name: "csyOS", seconds: [60, 14, 17, 8, 9, 10, 8, 24, 12, 10], passed: Array(10).fill(true), total: 174, runs: 3, note: "median of 3 runs, 2026-12-26, 8 GB RAM" },
+    { name: "csyOS", seconds: [47, 13, 14, 8, 8, 12, 7, 22, 10, 8], passed: Array(10).fill(true), total: 159, runs: 3, note: "version 0.1.0, median of 3 runs, 2026-12-27, 8 GB RAM" },
     // Job 3 passed in 1 of 3 runs, so it counts as not done.
     { name: "Ubuntu Server", seconds: [65, 11, 13, 10, 9, 219, 8, 26, 770, 8], passed: [true, true, false, true, true, true, true, true, true, true], total: 1192, runs: 3, note: "median of 3 runs, 2026-12-26, 8 GB RAM" }
   ]

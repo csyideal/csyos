@@ -126,11 +126,12 @@ Claude Code gets the same 10 jobs on each system, and a script checks the result
 
 | System | Jobs done | Total time | Runs |
 |---|---|---|---|
-| csyOS | 10 of 10 | **2 min 54 s** | 3 |
+| csyOS 0.1.0 | 10 of 10 | **2 min 39 s** | 3 |
 | Ubuntu Server | 9 of 10 | 19 min 52 s | 3 |
 
-**csyOS needed 85% less time than plain Ubuntu Server for the same jobs.** Times are medians. The runs took
-146, 174 and 230 s on csyOS, and 1192, 1214 and 953 s on Ubuntu Server.
+**csyOS needed 86% less time than plain Ubuntu Server for the same jobs.** Times are medians. The runs took
+134, 159 and 177 s on csyOS (2026-12-27), and 1192, 1214 and 953 s on Ubuntu Server (2026-12-26). An older
+csyOS took 146, 174 and 230 s. Most of that change is download time in one job, so we do not call 0.1.0 faster.
 
 The difference comes from two jobs. csyOS has Chrome and Node ready; on plain Ubuntu the agent installs them
 during the job. Without those two jobs both systems took about the same time. Installing them during the
