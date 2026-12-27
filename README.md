@@ -97,10 +97,10 @@ Claude Code and Codex requests, the session limits, and 10 of 10 benchmark jobs 
 
 On 2026-12-27, the one-file install made a new VM on a real Proxmox server (one try). The automatic agent
 install at the first start took 16 min there and 12 min 21 s on the first VM. The new VM passed its self-tests
-and 33 of 35 machine checks. `csyos update` worked on the first VM with a local package.
+and 33 of 35 machine checks. `csyos update` worked on the first VM with a local package,
+and on the new VM with the download from GitHub (0.1.0 over 0.1.0).
 
-Nobody has tried yet: other machines, `csyos update` from a GitHub release, going back after a kernel update,
-and the rescue from an Ubuntu ISO.
+Nobody has tried yet: other machines, going back after a kernel update, and the rescue from an Ubuntu ISO.
 
 The VM can get a new IP address when it restarts. We saw this on our network and do not know why yet.
 Give it a fixed address in your router.
