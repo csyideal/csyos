@@ -27,42 +27,41 @@ nothing else.
 csyOS has no desktop. You keep working on your own laptop and send the job over SSH. Claude Code or
 Codex is the only one who lives on the VM.
 
-## Install in three steps
+## Install
 
 You need a [Proxmox VE](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview)
-server.
-
-**1. Get Ubuntu.** In the Proxmox panel, open `local`, then ISO Images, then Download from
-URL. Check the file against `SHA256SUMS` on the same site.
-
-```text
-https://releases.ubuntu.com/26.04/ubuntu-26.04.1-live-server-amd64.iso
-```
-
-**2. Create the VM.** Copy this folder and your **public** SSH key to the Proxmox server. In
-this folder, as root:
+server and your **public** SSH key. Copy `csyos.run` and the key to the server. There, as root:
 
 ```sh
-bash install.sh key.pub
+bash csyos.run key.pub
 ```
 
-It asks for a new console password and installs Ubuntu by itself. The VM turns off when it is
-done. Then run the two `qm` commands that the script printed. Delete the small
-`csyos-seed` ISO after that, because it holds a hash of the password.
-
-**3. Add the agents.** Copy this folder to the VM, connect as the user `agent`, and run this in
-the folder:
+It asks for a new console password and does the rest: it downloads Ubuntu if it is not there, creates the
+VM, installs Ubuntu, the agents and the tools, and tests itself. At the end it prints the address:
 
 ```sh
-bash agent/install-agents.sh
+ssh agent@ADDRESS
 ```
 
-Sign in to `claude` or `codex` and give it work.
+Sign in to `claude` or `codex` and give it work. If the terminal closes during the install, nothing is
+lost: `bash csyos.run finish VM_ID` goes on.
+
+## Update
+
+```sh
+csyos update
+```
+
+You do not install the VM again. The update takes a snapshot first, renews the csyOS files and tests them.
+Your projects, your sign-ins and `/etc/csyos.conf` stay. If a test fails, it prints the command that goes
+back. Without internet: `csyos update csyos.run`.
+
+It updates csyOS only. Ubuntu, Claude Code and Codex have their own updates.
 
 ## What changes on the VM
 
 - **It makes a new VM.** It does not change your other VMs. The default is 4 cores (limited to
-  the work of 2), 4 GB of RAM and a 40 GB disk. To change it: `RAM=8192 DISK=64 KEYBOARD=de TIMEZONE=Europe/Berlin bash install.sh key.pub`
+  the work of 2), 4 GB of RAM and a 40 GB disk. To change it: `RAM=8192 DISK=64 KEYBOARD=de TIMEZONE=Europe/Berlin bash csyos.run key.pub`
 - **The agent is root** whenever it wants to be. It never waits for a password.
 - **It saves the system before each request,** at most once every 10 seconds. The newest 20
   automatic snapshots stay. Snapshots that you make yourself stay until you delete them.
@@ -86,6 +85,8 @@ Under all of this is the official Ubuntu Server 26.04 image.
 | `csyos stop NAME` | Stop an agent session or a kept job. |
 | `csyos keep web -- npm run dev` | Run a job that stays after the session ends. |
 | `csyos logs web` | Show the output of a kept job. |
+| `csyos update` | Get the newest csyOS. |
+| `csyos version` | Show the version. |
 
 ## What we know so far
 
@@ -93,8 +94,12 @@ As of 2026-12-26, this worked on one VM: the install, the self-tests, going back
 broken on purpose (11 s from the command to the start of the new boot, one try), snapshots before
 Claude Code and Codex requests, the session limits, and 10 of 10 benchmark jobs in every run.
 
-Nobody has tried yet: other machines, going back after a kernel update, and the rescue from an
-Ubuntu ISO.
+On 2026-12-27, the one-file install made a new VM on a real Proxmox server (one try). The automatic agent
+install at the first start took 16 min there and 12 min 21 s on the first VM. The new VM passed its self-tests
+and 33 of 35 machine checks. `csyos update` worked on the first VM with a local package.
+
+Nobody has tried yet: other machines, `csyos update` from a GitHub release, going back after a kernel update,
+and the rescue from an Ubuntu ISO.
 
 The VM can get a new IP address when it restarts. We saw this on our network and do not know why yet.
 Give it a fixed address in your router.
@@ -144,6 +149,7 @@ only in a test VM, because the agent works without asking.
 
 | Path | What |
 |---|---|
+| `build.sh` | Packs everything into one file, `csyos.run` |
 | `install.sh` | Creates the VM on Proxmox |
 | `seed/` | Ubuntu install, disk layout and the undo tool |
 | `agent/` | Agents, snapshots before requests, session limits |

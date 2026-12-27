@@ -7,25 +7,28 @@ here=$(cd "$(dirname "$0")" && pwd)
 [ -e /etc/csyos-vm ] || die "this is not a csyOS VM"
 [ -z "${CSYOS_SESSION:-}" ] || die "run this in your own terminal, not from inside an agent"
 
-sudo install -m 755 "$here/../seed/csyos-snap" /usr/local/sbin/csyos-snap
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+
+sudo install -m 755 "$here/../seed/csyos-snap" "$here/../seed/csyos-selftest" /usr/local/sbin/
 command -v jq >/dev/null || die "jq is missing; run install-agents.sh first"
-sudo csyos-snap save "before-update-$(date +%Y%m%d-%H%M%S)"
+before="before-update-$(date +%Y%m%d-%H%M%S)"; sudo csyos-snap save "$before"
+trap '[ $? = 0 ] || echo "The update did not finish. To go back: csyos restore $before && sudo reboot" >&2' EXIT
 
 # A browser that is ready: in the first benchmark the agent spent minutes installing one.
 if ! command -v google-chrome >/dev/null; then
   deb=$(mktemp -d)/chrome.deb
   curl -fsSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o "$deb"
   chmod 755 "$(dirname "$deb")"
-  sudo apt-get update -q
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$deb"
+  sudo apt-get -o DPkg::Lock::Timeout=600 update -q
+  sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y -q "$deb"
 fi
 
 # Things that stop agents on a normal server. bench/machine-check.sh tests them.
 missing=()
 for p in fd-find zip cmake sqlite3 ffmpeg xvfb; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
 if [ ${#missing[@]} -gt 0 ]; then
-  sudo apt-get update -q
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q "${missing[@]}"
+  sudo apt-get -o DPkg::Lock::Timeout=600 update -q
+  sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y -q "${missing[@]}"
 fi
 [ -e /usr/local/bin/fd ] || sudo ln -s /usr/bin/fdfind /usr/local/bin/fd # Ubuntu calls it fdfind
 sudo install -m 644 "$here/etc/90-csyos.conf" /etc/sysctl.d/90-csyos.conf
@@ -88,5 +91,6 @@ page=$(mktemp -d); echo '<h1>agent</h1>' > "$page/a.html"
 timeout 60 google-chrome --headless --window-size=800,600 --screenshot="$page/a.png" "file://$page/a.html" >/dev/null 2>&1 || true
 check "the browser takes a screenshot" '[ -s "$page/a.png" ]'
 [ $s = 0 ] || die "look at the lines with FAIL"
+sudo install -m 644 "$here/../VERSION" /usr/local/lib/csyos/VERSION # last: it means that all tests passed
 sudo csyos-snap save "ready-$(date +%Y%m%d-%H%M%S)"
-echo "Done. Leave SSH and connect again."
+echo "csyOS $(cat "$here/../VERSION") is ready. Leave SSH and connect again."

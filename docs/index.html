@@ -133,6 +133,7 @@ html{scrollbar-gutter:stable}
 <div><dt>csyos undo</dt><dd>Goes back to just before the last request, after a reboot. Your projects in /home stay as they are.</dd></div>
 <div><dt>csyos status</dt><dd>Shows what each agent uses. A session gets one CPU core and half of the RAM unless you change it.</dd></div>
 <div><dt>csyos keep web -- npm run dev</dt><dd>Keeps a job running after the session ends. Everything else the agent left behind is stopped.</dd></div>
+<div><dt>csyos update</dt><dd>Gets the newest csyOS. It takes a snapshot first, so you can take the update back too.</dd></div>
 </dl>
 
 <h2>35 things that get in an agent's way</h2>
@@ -151,8 +152,8 @@ html{scrollbar-gutter:stable}
 </ul>
 
 <h2>Get it</h2>
-<p>You need a Proxmox server, the Ubuntu 26.04.1 Server ISO and an SSH key. One command creates the virtual machine:</p>
-<pre class="cmd">bash install.sh KEY.pub</pre>
+<p>You need a Proxmox server and an SSH key. One command creates the virtual machine and installs the agents:</p>
+<pre class="cmd">bash csyos.run key.pub</pre>
 <p id="get" class="soft">The code is not public yet.</p>
 </main>
 <footer><p class="tr">Made in Türkiye <span role="img" aria-label="red heart and white heart">❤️🤍</span></p>Built on Ubuntu Server 26.04. An independent project, not connected to Canonical, Anthropic or OpenAI.</footer>

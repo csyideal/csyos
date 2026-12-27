@@ -15,8 +15,8 @@ sudo install -m 755 "$here/../seed/csyos-snap" /usr/local/sbin/csyos-snap
 sudo csyos-snap save "before-agents-$(date +%Y%m%d-%H%M%S)"
 
 echo "== tools"
-sudo apt-get update -q
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
+sudo apt-get -o DPkg::Lock::Timeout=600 update -q
+sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y -q \
   build-essential curl git gh jq ripgrep tmux unzip python3-pip python3-venv nodejs npm
 
 echo "== Claude Code (official installer)"

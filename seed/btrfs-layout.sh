@@ -28,6 +28,7 @@ chmod 440 "$top/@/etc/sudoers.d/90-agent"
 install -m 755 "$src/csyos-snap" "$top/@/usr/local/sbin/csyos-snap"
 install -m 755 "$src/csyos-selftest" "$top/@/usr/local/sbin/csyos-selftest"
 touch "$top/@/etc/csyos-vm"
+bash "$src/csyos/agent/first-boot.sh" "$top/@"
 
 mount -o subvol=@ "$part" "$new"
 mount -o subvol=@home "$part" "$new/home"

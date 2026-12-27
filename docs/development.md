@@ -12,6 +12,19 @@ snapshot, renames `@` to `@broken-DATE`, and puts the copy in its place. The nex
 - If a snapshot fails, the agent still works and shows the error.
 - Only SeaBIOS, the Proxmox default, is supported.
 
+## Package and release
+
+`bash build.sh` packs the files in the Git index into `dist/csyos.run`. The same file installs on Proxmox and
+updates a csyOS VM. `csyos update` downloads `csyos.run` from the newest GitHub release and installs it if its
+version is higher. While the repository is private, that works only on a VM that is signed in with `gh`.
+
+For a release: raise `VERSION`, run the tests, commit, build, then
+`gh release create vX.Y.Z dist/csyos.run`. The checksum inside the file finds a damaged download. It does not
+prove who made the file; that rests on GitHub and HTTPS.
+
+On a new VM the service `csyos-setup` installs the agents at the first start. To watch it:
+`journalctl -fu csyos-setup`. It tries three times.
+
 ## Test on a VM
 
 `csyos-selftest` breaks the system on purpose and checks that it comes back. Use it on a VM you can lose.
@@ -29,6 +42,7 @@ snapshot only if all of them pass.
 ```sh
 bash test/snap-test.sh
 bash test/csyos-test.sh
+bash test/install-test.sh   # a fake Proxmox server
 python3 test/bench-test.py
 ```
 
@@ -51,5 +65,5 @@ python3 bench/bench.py compare result-*.json
   errors that belong to a job, such as a failing test. `bench.py errors ~/bench-work/csyos-*` shows every counted
   line. The count finds known messages only. Read the lines before you publish a number.
 - One run is not a result. The same agent works differently each time. Do at least three.
-- Plain Ubuntu for comparison: `PLAIN=1 RAM=8192 DISK=64 bash install.sh key.pub`
+- Plain Ubuntu for comparison: `PLAIN=1 RAM=8192 DISK=64 bash csyos.run key.pub`
 - The first run of 2026-12-26 (618 s) used the same jobs in Turkish, 4 GB RAM and no Chrome. Do not mix it with new runs.

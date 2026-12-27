@@ -13,15 +13,36 @@ Usage:
   csyos stop NAME               stop an agent session or a kept job
   csyos keep NAME -- COMMAND    run a job that outlives the agent session
   csyos logs NAME               output of a kept job
+  csyos update [FILE]           get the newest csyOS, or install a csyos.run file
+  csyos version                 show the version
 undo and restore take effect after: sudo reboot
 S
+}
+die() { echo "csyos: $*" >&2; exit 1; }
+version() { cat "${CSYOS_VERSION_FILE:-/usr/local/lib/csyos/VERSION}" 2>/dev/null || echo 0.0.0; }
+update() {
+  local file=${1:-} old new
+  [ -z "${CSYOS_SESSION:-}" ] || die "run this in your own terminal, not from inside an agent"
+  old=$(version)
+  if [ -n "$file" ]; then [ -f "$file" ] || die "$file not found"
+  else
+    dir=$(mktemp -d); trap 'rm -rf "${dir:?}"' EXIT; file="$dir/csyos.run"
+    # Signed in with gh, this also works while the repository is private.
+    curl -fsSL "${CSYOS_URL:-https://github.com/csyideal/csyos/releases/latest/download}/csyos.run" -o "$file" 2>/dev/null ||
+      gh release download -R csyideal/csyos -p csyos.run -D "$dir" >/dev/null 2>&1 || die "could not download the newest version"
+    new=$(bash "$file" --version)
+    if [ "$(printf '%s\n' "$old" "$new" | sort -V | tail -n1)" = "$old" ]; then echo "csyOS $old is the newest version."; return; fi
+  fi
+  echo "csyOS $old -> $(bash "$file" --version)"
+  bash "$file"
 }
 usage() { help >&2; exit 2; }
 cmd=${1:-}; [ $# = 0 ] || shift
 case "$cmd" in
   help|-h|--help) help; exit 0 ;;
-  undo|list|status) [ $# = 0 ] || usage ;;
+  undo|list|status|version) [ $# = 0 ] || usage ;;
   save|restore|delete|stop|logs) [ $# = 1 ] || usage ;;
+  update) [ $# -le 1 ] || usage ;;
   keep) [ $# -ge 3 ] && [ "$2" = "--" ] || usage ;;
   *) usage ;;
 esac
@@ -34,5 +55,7 @@ case "$cmd" in
   status) exec csyos-session status ;;
   stop) exec csyos-session stop "$1" ;;
   keep) exec csyos-session keep "$@" ;;
+  version) version ;;
+  update) update "$@"; exit ;; # exit: this file has just been replaced
   logs) exec csyos-session logs "$1" ;;
 esac
